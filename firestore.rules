@@ -54,6 +54,21 @@ service cloud.firestore {
     }
 
     // أبواب صفحات التطبيق (فتح/قفل): مستند صغير منفصل عشان تغيير أي إعداد تاني مايصحّيش كل الموبايلات
+    // شكل الإيفنت: لوجو (PNG/WebP صغير) + 3 ألوان. الكل يقرا، الأدمن بس يكتب
+    match /meta/brand {
+      allow read: if true;
+      allow create, update: if isAdmin()
+                            && request.resource.data.keys().hasOnly(['logo', 'p', 's', 'd', 't'])
+                            && request.resource.data.logo is string && request.resource.data.logo.size() < 400000
+                            && (request.resource.data.logo == ''
+                                || request.resource.data.logo[0:22] == 'data:image/png;base64,'
+                                || request.resource.data.logo[0:23] == 'data:image/webp;base64,')
+                            && request.resource.data.p.matches('^#[0-9a-fA-F]{6}$')
+                            && request.resource.data.s.matches('^#[0-9a-fA-F]{6}$')
+                            && request.resource.data.d.matches('^#[0-9a-fA-F]{6}$');
+      allow delete: if isAdmin();
+    }
+
     match /meta/gates {
       allow read: if true;
       allow create, update: if isAdmin();

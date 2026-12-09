@@ -54,6 +54,13 @@ if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.proto
   .logo { height:38px; width:auto; display:block; background:#fff; border-radius:10px; padding:4px 6px; box-sizing:content-box; }   /* كلام اللوجو غامق: خلفية بيضا على الثيم الغامق */
   .brand-row h1 { font-size:19px; font-weight:800; }
   .brand-row .sp { flex:1; }
+  /* الوضع البسيط: الحاجات الأساسية بس، والباقي ورا «كل الإعدادات» */
+  html.simple [data-adv], html.simple .danger-zone, html.simple .cg-restore,
+  html.simple .tab[data-tab="archive"], html.simple .tab[data-tab="gallery"], html.simple .tab[data-tab="export"],
+  html.simple .tab[data-tab="log"], html.simple .tab[data-tab="demo"] { display:none !important; }
+  .wallbtn { font-weight:800; font-size:14px; padding:8px 14px; border-radius:12px; white-space:nowrap; }
+  .simplebtn { font-size:13px; font-weight:700; padding:6px 12px; border-radius:99px; white-space:nowrap; }
+  #br-card input[type=color] { width:46px; height:34px; padding:2px; border-radius:8px; cursor:pointer; }
   .modebtn { width:36px; height:36px; padding:0; font-size:17px; border-radius:10px; background:var(--bg); }
   .themes { display:flex; gap:6px; align-items:center; }
   .sw { width:22px; height:22px; padding:0; border-radius:50%; background:var(--c); border:2px solid var(--card); box-shadow:0 0 0 1px var(--line); }
@@ -287,6 +294,7 @@ if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.proto
   .pw { text-align:center; font-size:11.5px; font-weight:700; letter-spacing:.3px; color:#94a3b8; opacity:.85; margin:14px 0 0; }   /* زي تطبيق الدليل */
 </style>
 <script src="links.js"></script>
+<script type="module" src="brand.js"></script>
 </head>
 <body>
 <script>
@@ -307,7 +315,7 @@ if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.proto
   <button id="btn-login" class="primary">دخول</button>
   <button id="btn-setup" class="link">أول مرة؟ اعمل كلمة سر</button>
   <div id="login-msg" class="muted"></div>
-  <p class="pw" dir="ltr">Powered by IT Team – لجنة جامعة</p>
+  <p class="pw" dir="ltr">Powered by IT Team – لجنة جامعة – أسقفية الشباب</p>
 </div>
 
 <div id="panel">
@@ -316,6 +324,8 @@ if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.proto
       <img class="logo" src="logo.png" alt="IT Team">
       <h1>Photo Wall</h1>
       <span class="sp"></span>
+      <button id="btn-open-wall" class="primary wallbtn" type="button" title="بيفتح شاشة العرض في شباك جديد: اسحبه على الشاشة الكبيرة ودوس F لملء الشاشة">📺 افتح شاشة العرض</button>
+      <button id="btn-simple" class="simplebtn" type="button"></button>
       <button id="mode" class="modebtn" aria-label="فاتح / غامق" title="فاتح / غامق"></button>
       <button id="who" class="chip" title="غيّر اسمك" style="cursor:pointer"></button>
       <span id="count" class="chip"></span>
@@ -383,7 +393,7 @@ if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.proto
             </div>
           </div>
 
-          <div id="scan-card" class="card">
+          <div id="scan-card" data-adv class="card">
             <h3>🧪 فحص المحتوى (تجريبي) <button class="q" type="button" aria-label="شرح" data-help="بيفحص كل صورة جديدة أوتوماتيك جوه متصفحك (الصور مبتتبعتش لأي مكان) ويدوّر على:&#10;• صور حساسة/إباحية (نموذج NSFWJS)&#10;• إشارة يد غلط (الصباع الأوسط) من حالة أصابع اليد&#10;الصورة المشبوهة بتتعلّم ⚠️ بإطار أحمر في طابور المراجعة ومبتنزلش الشاشة أبدًا إلا لما توافق عليها بإيدك، حتى في الموافقة التلقائية.&#10;&#10;• الحساسية: صارم يعلّم أكتر (إنذارات كاذبة أكتر)، متساهل يعلّم أقل.&#10;• اللي ما اتفحصتش تستنى: الصورة مبتنزلش قبل ما تتفحص (أأمن، بس لو الأدمن مقفول مفيش صور بتنزل بالوقت).&#10;• 🚩: علّم أي صورة يدويًا لو الفحص فاتها.&#10;⚠️ ده مساعد مش ضمان: بيغلط في الاتجاهين، وعينك هي الأخيرة. وبيشتغل بس والأدمن مفتوح.">?</button></h3>
             <label class="switch"><input type="checkbox" id="scan-on"><span>فحص الصور الجديدة<small id="scan-st">مقفول</small></span></label>
             <div class="row" style="margin-top:8px">
@@ -453,6 +463,22 @@ if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.proto
       <div class="scr-grid">
 
         <div class="scr-col">
+          <div class="card" id="br-card">
+            <div class="scr-h"><h3>🎨 لوجو الإيفنت والألوان</h3><button class="q" type="button" aria-label="شرح" data-help="ارفع لوجو الإيفنت (PNG بخلفية شفافة أحسن). ألوان صفحة التصوير والشاشة والبوستر بتتاخد من اللوجو، وتقدر تعدّلها بإيدك قبل الحفظ. لوجو IT Team بيفضل جنب لوجو الإيفنت دايمًا، وسطر Powered by ثابت. أي تغيير بيوصل للشاشة والموبايلات على طول.">?</button></div>
+            <div class="hint">ألوان الموقع بتتاخد من اللوجو، ولوجو IT Team بيفضل جنبه.</div>
+            <label class="field" style="display:block;margin-top:8px">لوجو الإيفنت<input type="file" id="br-file" accept="image/png,image/webp,image/jpeg,image/svg+xml"></label>
+            <div id="br-prev" style="margin:12px 0;padding:14px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:12px;background:#fff;min-height:70px"></div>
+            <div class="row" style="flex-wrap:wrap;gap:12px">
+              <label class="pm" style="display:flex;align-items:center;gap:6px"><input type="color" id="br-p"> أساسي</label>
+              <label class="pm" style="display:flex;align-items:center;gap:6px"><input type="color" id="br-s"> تاني</label>
+              <label class="pm" style="display:flex;align-items:center;gap:6px"><input type="color" id="br-d"> غامق</label>
+            </div>
+            <div id="br-sw" style="height:46px;border-radius:12px;margin:10px 0"></div>
+            <div class="row" style="flex-wrap:wrap">
+              <button id="br-save" class="primary" disabled>حفظ</button>
+              <button id="br-reset" title="يرجّع لوجو IT Team والألوان الأصلية">رجّع الشكل الأصلي</button>
+            </div>
+          </div>
           <div class="card" style="display:none">   <!-- فتح/قفل صفحات تطبيق الدليل: مش جزء من الموقع ده -->
             <div class="scr-h"><h3>📱 صفحات التطبيق</h3><span class="scr-tag">فتح / قفل</span></div>
             <div class="hint">المقفول بيظهر للجمهور «قريبًا».</div>
@@ -465,7 +491,7 @@ if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.proto
             <label class="switch sw-auto"><input type="checkbox" id="app-auto"><span>⏰ فتح الكل تلقائيًا يوم الإيفنت<small>بيفتح الصفحات في مواعيدها لوحده.</small></span></label>
           </div>
 
-          <div class="card">
+          <div class="card" data-adv>
             <div class="scr-h"><h3>📦 أرشفة صور اليوم</h3></div>
             <div class="hint">بتشيل صور اليوم من الشاشة في <b>جروب لوحده</b> (تبويب «الأرشيف»). الصور مش بتتمسح وبتفضل ظاهرة لأصحابها.</div>
             <div id="arch-info" class="statline" style="margin-top:0"></div>
@@ -552,7 +578,7 @@ if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.proto
           <div class="cg-print"><span class="cg-lbl">طباعة سريعة</span>
             <button id="btn-cards-unused">الغير مستخدمة</button><button id="btn-cards">الكل</button><button id="btn-cards-vip">VIP فقط</button></div>
         </div>
-        <div class="card cg-set">
+        <div class="card cg-set" data-adv>
           <h3>③ استيراد حجوزات (كود الحجز) <button class="q" type="button" aria-label="شرح" data-help="الصق صفوف من الإكسل (Names + token + day). كل كود حجز بيتحوّل لتذكرة بتشتغل مرة واحدة، والضيف يلصق لينك الحجز أو كود الحجز أو صورة الـQR في تبويب التصوير. الأكواد اللي موجودة قبل كده بتتخطى.">؟</button></h3>
           <div class="hint">انسخ أعمدة الإكسل (الأسماء + كود الحجز + اليوم) والصقها هنا.</div>
           <label id="bk-drop" style="display:block;border:2px dashed #94a3b8;border-radius:12px;padding:12px;text-align:center;font-weight:700;cursor:pointer;margin-bottom:8px">📄 اسحب ملف الإكسل (xlsx / csv) هنا أو دوس لاختياره<input type="file" id="bk-file" accept=".xlsx,.xls,.csv" hidden></label>
@@ -811,6 +837,7 @@ if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.proto
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script type="module">
 import { db } from "./db.js";
+import { paletteFrom, logoData, brandLogoImage, mix, DEFAULT as BRAND_DEF, IT_LOGO } from "./brand.js";
 import { collection, query, orderBy, limit, onSnapshot, doc, setDoc, getDoc, getDocFromCache, writeBatch, serverTimestamp, runTransaction, deleteField, Bytes }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import * as FACES from "./faces.js?v=arc4";
@@ -1304,11 +1331,14 @@ function roundRect(g, x, y, w, h, r) {
 function wallBg(g, W, H) {
   const a = 160 * Math.PI / 180, dx = Math.sin(a), dy = -Math.cos(a), L = (Math.abs(W * dx) + Math.abs(H * dy)) / 2;
   const lg = g.createLinearGradient(W / 2 - dx * L, H / 2 - dy * L, W / 2 + dx * L, H / 2 + dy * L);
-  lg.addColorStop(0, "#133a74"); lg.addColorStop(0.55, "#1d56a2"); lg.addColorStop(1, "#2a68b8");
+  const B = window.PW_BRAND && window.PW_BRAND.p ? window.PW_BRAND : null;   // ألوان الإيفنت لو اتحددت
+  const P = B ? B.p : "#2a68b8", D = B ? B.d : "#133a74", S = B ? B.s : "#80c828";
+  lg.addColorStop(0, D); lg.addColorStop(0.55, B ? mix(D, P, 0.6) : "#1d56a2"); lg.addColorStop(1, P);
   g.fillStyle = lg; g.fillRect(0, 0, W, H);
   g.save(); g.translate(W, H); g.scale(1.2 * W, 0.8 * H);   // radial-gradient(120% 80% at 100% 100%)
   const rg = g.createRadialGradient(0, 0, 0, 0, 0, 1);
-  rg.addColorStop(0, "rgba(128,200,40,.28)"); rg.addColorStop(0.55, "rgba(128,200,40,0)");
+  const sr = [1, 3, 5].map((i) => parseInt(S.slice(i, i + 2), 16)).join(",");
+  rg.addColorStop(0, `rgba(${sr},.28)`); rg.addColorStop(0.55, `rgba(${sr},0)`);
   g.fillStyle = rg; g.fillRect(-1, -1, 1, 1); g.restore();
 }
 async function exportPhotos(list, label, presetId = "exp-preset") {
@@ -1365,7 +1395,7 @@ $("btn-md").onclick = async () => {
     say("msg", `جاري تحميل ${list.length} صورة...`);
     const imgs = await Promise.all(list.map((p) => loadImg(p.img).catch(() => null)));
     const ok = imgs.filter(Boolean);
-    const logo = await loadImg("logo.png").catch(() => null);
+    const logo = await brandLogoImage().catch(() => null);   // لوجو الإيفنت + IT Team
     // نقسّم الصور بالتساوي على البوستات (مفيش بوست أخير فيه كام صورة بس)
     const slides = Math.ceil(ok.length / per), HEAD = 150, FOOT = 120, base = Math.floor(ok.length / slides), extra = ok.length % slides;
     const starts = [0]; for (let i = 0; i < slides; i++) starts.push(starts[i] + base + (i < extra ? 1 : 0));
@@ -2354,10 +2384,10 @@ async function smartEncode(bmp, file, wm, maxKB, faces) {
 try { const v = localStorage.getItem("t11wm"); if (v) $("gal-wm").value = v; } catch {}
 $("gal-wm").onchange = () => { try { localStorage.setItem("t11wm", $("gal-wm").value); } catch {} };
 let wmLogos = null;
-// علامة بنفس شكل صور التنظيم: 4 دواير بيضا فيها لوجوهات (اللوجو · ذوقوا · لجنة جمعة · أسقفية الشباب) متوصلة بشريط أبيض رفيع بيمتد لحافة الصورة
+// علامة بنفس شكل صور التنظيم: دواير بيضا فيها لوجوهات (لوجو الإيفنت لو موجود · IT Team · لجنة جامعة · أسقفية الشباب) متوصلة بشريط أبيض رفيع بيمتد لحافة الصورة
 async function getWatermark(pos) {
   if (pos === "off") return null;
-  if (!wmLogos) wmLogos = await Promise.all(["logo.png", "org-jemtipi.png", "org-lagna.png", "org-youth.png"].map(loadImg));
+  if (!wmLogos) wmLogos = await Promise.all([...(window.PW_BRAND && window.PW_BRAND.logo ? [window.PW_BRAND.logo] : []), IT_LOGO, "org-lagna.png", "org-youth.png"].map(loadImg));
   return (c) => {
     const W = c.width, H = c.height, ctx = c.getContext("2d"), m0 = Math.min(W, H);
     const d = Math.max(24, Math.round(m0 * 0.062)), r = d / 2, gap = d * 0.3, n = wmLogos.length, total = n * d + (n - 1) * gap;
@@ -2536,6 +2566,55 @@ $("btn-gal-min").onclick = async () => {
   try { await adminBatch((b) => b.set(doc(db, "meta", "control"), { galleryMin: v }, { merge: true })); say("msg", `حد التطابق = ${v}% ✅`); }
   catch (err) { say("msg", "فشل: " + err.message, true); }
 };
+
+// ---------- 🎨 لوجو الإيفنت والألوان (meta/brand) ----------
+let brDraft = null;   // {logo, p, s, d}
+addEventListener("pwbrand", () => { wmLogos = null; if (!brDraft) brShow(window.PW_BRAND); });
+function brShow(b) {
+  const v = b && b.p ? b : BRAND_DEF;
+  $("br-p").value = v.p; $("br-s").value = v.s; $("br-d").value = v.d;
+  const pv = $("br-prev"); pv.textContent = "";
+  if (b && b.logo) { const m = new Image(); m.src = b.logo; m.style.cssText = "height:64px;max-width:200px;object-fit:contain"; const sep = document.createElement("span"); sep.style.cssText = "width:1px;align-self:stretch;background:rgba(0,0,0,.14)"; pv.append(m, sep); }
+  const it = new Image(); it.src = IT_LOGO; it.style.cssText = "height:" + (b && b.logo ? 44 : 64) + "px"; pv.append(it);
+  brSwatch();
+}
+function brSwatch() {
+  const p = $("br-p").value, s = $("br-s").value, d = $("br-d").value;
+  $("br-sw").style.background = `linear-gradient(90deg, ${d} 0%, ${mix(d, p, 0.6)} 35%, ${p} 65%, ${s} 100%)`;
+}
+["br-p", "br-s", "br-d"].forEach((id) => $(id).addEventListener("input", () => {
+  brSwatch(); brDraft = brDraft || { logo: (window.PW_BRAND && window.PW_BRAND.logo) || "" };
+  $("br-save").disabled = false;
+}));
+$("br-file").onchange = async () => {
+  const f = $("br-file").files[0]; if (!f) return;
+  try {
+    const url = URL.createObjectURL(f), img = await loadImg(url);
+    const logo = logoData(img), pal = paletteFrom(img); URL.revokeObjectURL(url);
+    if (logo.length > 390000) throw new Error("اللوجو كبير، جرّب صورة أصغر");
+    brDraft = { logo, ...pal }; brShow(brDraft); $("br-save").disabled = false;
+    say("msg", "اتاخدت الألوان من اللوجو 🎨 عدّلها لو حابب وبعدين احفظ.");
+  } catch (e) { say("msg", "مقدرتش أقرا اللوجو: " + (e.message || e), true); }
+};
+$("br-save").onclick = async () => {
+  const b = { logo: (brDraft && brDraft.logo) || "", p: $("br-p").value, s: $("br-s").value, d: $("br-d").value };
+  $("br-save").disabled = true;
+  try {
+    await adminBatch((x) => x.set(doc(db, "meta", "brand"), { ...b, t: serverTimestamp() }));
+    brDraft = null; say("msg", "اتحفظ شكل الإيفنت ✅ الشاشة والموبايلات هتتحدّث لوحدها.");
+    logAct("brand", b.logo ? "لوجو وألوان جديدة" : "ألوان جديدة");
+  } catch (e) { $("br-save").disabled = false; say("msg", "فشل الحفظ: " + e.message, true); }
+};
+$("br-reset").onclick = async () => {
+  if (!confirm("ترجّع لوجو IT Team والألوان الأصلية؟")) return;
+  try {
+    await adminBatch((x) => x.delete(doc(db, "meta", "brand")));
+    brDraft = null; $("br-file").value = ""; $("br-save").disabled = true; brShow(null);
+    say("msg", "رجع الشكل الأصلي ✅"); logAct("brand", "رجّع الشكل الأصلي");
+  } catch (e) { say("msg", "فشل: " + e.message, true); }
+};
+brShow(window.PW_BRAND);
+
 $("btn-gal-link").onclick = async () => {
   const u = pageLink("find.html");
   try { await navigator.clipboard.writeText(u); say("msg", "اتنسخ: " + u); } catch { prompt("انسخ الرابط:", u); }
@@ -2576,7 +2655,27 @@ try { const saved = sessionStorage.getItem(PWKEY); if (saved) login(saved); } ca
   }
   tabs.forEach((t) => t.addEventListener("click", () => openTab(t.dataset.tab)));
   window.t11OpenTab = openTab;
+  // الوضع البسيط (افتراضي): تبويبات الصور والشاشة والأكواد بس
+  const ADV_TABS = ["archive", "gallery", "export", "log", "demo"];
+  function setSimple(on) {
+    document.documentElement.classList.toggle("simple", on);
+    const b = document.getElementById("btn-simple");
+    b.textContent = on ? "⚙️ كل الإعدادات" : "✨ الوضع البسيط";
+    b.title = on ? "يظهر كل التبويبات والإعدادات المتقدمة" : "يرجع للحاجات الأساسية بس";
+    try { localStorage.setItem("pw.simple", on ? "1" : "0"); } catch {}
+    const cur = tabs.find((t) => t.classList.contains("on"));
+    if (on && cur && ADV_TABS.includes(cur.dataset.tab)) openTab("photos");
+  }
+  let simple = true; try { simple = localStorage.getItem("pw.simple") !== "0"; } catch {}
+  document.getElementById("btn-simple").onclick = () => setSimple(!document.documentElement.classList.contains("simple"));
+  // شاشة العرض في شباك لوحده (بنفس إعدادات Firebase)
+  document.getElementById("btn-open-wall").onclick = () => {
+    const u = window.pageLink ? pageLink("wall.html") : "wall.html";
+    const w = window.open(u, "pw-wall", "popup,width=1280,height=720");
+    if (!w) { const m = document.getElementById("msg"); if (m) { m.textContent = "المتصفح منع فتح الشباك: اسمح بالـ popups للموقع ده، أو افتح اللينك ده: " + u; m.style.color = "#e5484d"; } }
+  };
   try { const s = sessionStorage.getItem("t11tab"); if (s && tabs.some((t) => t.dataset.tab === s)) openTab(s); } catch {}
+  setSimple(simple);
   // منتقي الثيم
   const sws = [...document.querySelectorAll(".sw")];
   const markTheme = () => sws.forEach((b) => b.classList.toggle("on", b.dataset.theme === document.documentElement.dataset.theme));

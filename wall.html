@@ -69,6 +69,7 @@ if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.proto
   #side .sd-card { width:100%; aspect-ratio:1; background:#fff; border-radius:1.8vmin; padding:1vmin; box-shadow:0 4px 14px rgba(8,25,60,.3); display:grid; place-items:center; overflow:hidden; }
   #side .sd-card img { width:100%; height:100%; max-width:100%; max-height:100%; min-width:0; min-height:0; object-fit:contain; display:block; }
   .noside { --sw:0px; --sh:0px; }
+  #side .sd-pw { margin-top:auto; text-align:center; color:rgba(255,255,255,.78); font:700 clamp(9px,.78vw,14px)/1.35 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif; letter-spacing:.2px; }
   .noside #side { display:none; }
   /* شاشة طويلة (موبايل/بورتريه): الشريط الرفيع ينزل تحت */
   @media (max-aspect-ratio:1/1) {
@@ -76,9 +77,11 @@ if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.proto
     #side { top:auto; bottom:0; left:0; right:0; width:auto; height:var(--sh); padding:.8vh 3vw; flex-direction:row; justify-content:center; gap:4vw; border-left:0; }
     #side .sd-brand { width:auto; } #side .sd-brand img { width:auto; height:6.6vh; padding:.6vh .9vh; }
     #side .sd-orgs { width:auto; flex-direction:row; gap:2.4vw; } #side .sd-card { width:auto; height:6.6vh; aspect-ratio:1; padding:.6vh; }
+    #side .sd-pw { margin:0; align-self:center; font-size:1.25vh; }
   }
   @keyframes pop { from { transform:scale(0); opacity:0; } 60% { opacity:1; } to { transform:scale(1); } }
 </style>
+<script type="module" src="brand.js"></script>
 </head>
 <body>
 
@@ -87,7 +90,8 @@ if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.proto
   <div class="sd-orgs"><div class="sd-card"><img src="org-youth.png" alt="أسقفية الشباب"></div>
     <div class="sd-card"><img src="org-lagna.png" alt="لجنة جمعة"></div></div>
   <div class="sd-brand"><img src="logo.png" alt="IT Team"></div>
-  <div class="sd-orgs"><div class="sd-card"><img src="org-jemtipi.png" alt="ذوقوا Jemtipi"></div></div>
+  <div class="sd-orgs"><div class="sd-card" id="sd-it" style="display:none"><img src="logo.png" alt="IT Team"></div></div>
+  <div class="sd-pw" dir="ltr">Powered by<br>IT Team<br>لجنة جامعة<br>أسقفية الشباب</div>
 </aside>
 <a id="cam" href="./" aria-label="صوّر نفسك">📸</a>
 
@@ -632,6 +636,19 @@ if (DEMO) {
   const wake = () => { r.classList.remove("nocur"); clearTimeout(t); t = setTimeout(hide, 5000); };
   ["mousemove", "mousedown", "wheel"].forEach((e) => addEventListener(e, wake, { passive: true }));
   hide(); })();
+</script>
+<div id="fs-hint" style="position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);z-index:50;background:rgba(10,20,40,.82);color:#fff;font:700 clamp(13px,1.3vw,20px) system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;padding:.7em 1.2em;border-radius:99px;transition:opacity .6s;pointer-events:none" dir="rtl">دبل كليك أو دوس F لملء الشاشة ⛶</div>
+<script>
+// ملء الشاشة: دبل كليك أو F (الرسالة بتختفي لوحدها)
+(function () {
+  var h = document.getElementById("fs-hint");
+  function toggle() { var d = document; if (d.fullscreenElement) d.exitFullscreen && d.exitFullscreen(); else d.documentElement.requestFullscreen && d.documentElement.requestFullscreen().catch(function () {}); }
+  addEventListener("dblclick", function (e) { if (!e.target.closest || !e.target.closest("a,button")) toggle(); });
+  addEventListener("keydown", function (e) { if ((e.key === "f" || e.key === "F" || e.key === "ب") && !e.ctrlKey && !e.metaKey) toggle(); });
+  function hide() { h.style.opacity = "0"; }
+  setTimeout(hide, 6000);
+  document.addEventListener("fullscreenchange", function () { if (document.fullscreenElement) hide(); });
+})();
 </script>
 </body>
 </html>
