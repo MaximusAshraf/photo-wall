@@ -52,7 +52,9 @@ function setupForm(cur) {
     <div style="font-size:13px;display:grid;gap:6px">
       <div>📸 صفحة التصوير: <input readonly dir="ltr" value="${esc(window.capLink ? capLink() : "")}" style="width:100%;font-size:12px" onclick="this.select()"></div>
       <div>📺 الشاشة: <input readonly dir="ltr" value="${esc(window.pageLink ? pageLink("wall.html") : "")}" style="width:100%;font-size:12px" onclick="this.select()"></div>
-    </div>` : ""}`);
+      <div>🔑 الأدمن على لاب تاني: <input readonly dir="ltr" value="${esc(window.pageLink ? pageLink("admin.html") : "")}" style="width:100%;font-size:12px" onclick="this.select()"></div>
+    </div>
+    <p style="margin:10px 0 0;font-size:13px;color:#6b7280">كل متصفح بيحفظ الإعدادات لوحده: أي لاب أو متصفح جديد يفتح اللينك المناسب مرة واحدة. الشباك الخفي (Incognito) بينساها لما يتقفل.</p>` : ""}`);
   el.querySelector("#fb-save").onclick = () => {
     const c = fbParse(el.querySelector("#fb-in").value);
     if (!c) { el.querySelector("#fb-msg").textContent = "مش لاقي apiKey و projectId في اللي اتلزق."; return; }

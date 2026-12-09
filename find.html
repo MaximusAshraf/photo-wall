@@ -76,20 +76,21 @@ if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.proto
   #lb .bar { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
   #lb .bar .btn, #lb .bar button { padding:11px 20px; font-size:15px; }
   #lb-note { color:#cdd5ea; font-size:13px; }
+  .pw { text-align:center; font-size:11.5px; font-weight:700; letter-spacing:.3px; color:#64748b; opacity:.85; margin:14px 0 0; }   /* زي تطبيق الدليل */
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="panel" id="p-load"><img class="logo" src="logo.png" alt="Together 11"><div class="spin"></div><p>لحظة...</p></div>
+  <div class="panel" id="p-load"><img class="logo" src="logo.png" alt="IT Team"><div class="spin"></div><p>لحظة...</p></div>
 
   <div class="panel" id="p-off" hidden>
-    <img class="logo" src="logo.png" alt="Together 11">
+    <img class="logo" src="logo.png" alt="IT Team">
     <h1>قريبًا ⏳<small>معرض الصور لسه مجهّز</small></h1>
     <p>هنفتح البحث عن صورك بمجرد ما نخلّص رفع صور اليوم. ارجع للرابط ده بعد شوية.</p>
   </div>
 
   <div class="panel" id="p-intro" hidden>
-    <img class="logo" src="logo.png" alt="Together 11">
+    <img class="logo" src="logo.png" alt="IT Team">
     <h1>لاقي صورك في معرض اليوم 📷<small>Together 11</small></h1>
     <p>صوّر سيلفي واضح، ونطلعلك كل الصور اللي ظاهر فيها وشك — حتى وسط الجروبات.</p>
     <ul class="steps">
@@ -106,10 +107,11 @@ if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.proto
     <div class="help">🔒 مقارنة وشك بتحصل على موبايلك، والسيلفي بتاعك <b>مبيترفعش</b> في أي مكان.</div>
     <input id="f-cam" type="file" accept="image/*" capture="user" hidden>
     <input id="f-pick" type="file" accept="image/*" hidden>
+    <p class="pw" dir="ltr">Powered by IT Team – لجنة جامعة</p>
   </div>
 
   <div class="panel" id="p-work" hidden>
-    <img class="logo" src="logo.png" alt="Together 11">
+    <img class="logo" src="logo.png" alt="IT Team">
     <img id="w-selfie" class="selfie" alt="">
     <div class="spin"></div>
     <h1 id="w-title" style="font-size:18px">بنجهّز...</h1>
@@ -118,7 +120,7 @@ if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.proto
   </div>
 
   <div class="panel" id="p-res" hidden>
-    <img class="logo" src="logo.png" alt="Together 11">
+    <img class="logo" src="logo.png" alt="IT Team">
     <img id="r-selfie" class="selfie" alt="">
     <h1 id="r-title">—</h1>
     <p id="r-sub"></p>

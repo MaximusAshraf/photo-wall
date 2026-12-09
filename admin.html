@@ -51,7 +51,7 @@ if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.proto
   .head { position:sticky; top:0; z-index:20; background:var(--card); border-bottom:1px solid var(--line); }
   .head-in { max-width:1100px; margin:0 auto; padding:12px 16px 0; }
   .brand-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-  .logo { height:38px; width:auto; display:block; }
+  .logo { height:38px; width:auto; display:block; background:#fff; border-radius:10px; padding:4px 6px; box-sizing:content-box; }   /* كلام اللوجو غامق: خلفية بيضا على الثيم الغامق */
   .brand-row h1 { font-size:19px; font-weight:800; }
   .brand-row .sp { flex:1; }
   .modebtn { width:36px; height:36px; padding:0; font-size:17px; border-radius:10px; background:var(--bg); }
@@ -284,6 +284,7 @@ if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.proto
   #login h1 { font-size:22px; }
   #panel { display:none; }
   .link { background:none; border:0; color:var(--muted); text-decoration:underline; padding:4px; font-weight:400; }
+  .pw { text-align:center; font-size:11.5px; font-weight:700; letter-spacing:.3px; color:#94a3b8; opacity:.85; margin:14px 0 0; }   /* زي تطبيق الدليل */
 </style>
 <script src="links.js"></script>
 </head>
@@ -299,19 +300,20 @@ if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.proto
 </script>
 
 <div id="login" class="card">
-  <img class="logo" style="height:92px;margin:0 auto" src="logo.png" alt="Together 11">
+  <img class="logo" style="height:92px;margin:0 auto" src="logo.png" alt="IT Team">
   <h1>لوحة التحكم</h1>
   <input id="adm-name" type="text" maxlength="24" placeholder="اسمك (بيتسجل في سجل النشاط)" autocomplete="nickname">
   <input id="pw" type="password" placeholder="كلمة السر" autocomplete="current-password">
   <button id="btn-login" class="primary">دخول</button>
   <button id="btn-setup" class="link">أول مرة؟ اعمل كلمة سر</button>
   <div id="login-msg" class="muted"></div>
+  <p class="pw" dir="ltr">Powered by IT Team – لجنة جامعة</p>
 </div>
 
 <div id="panel">
   <div class="head"><div class="head-in">
     <div class="brand-row">
-      <img class="logo" src="logo.png" alt="Together 11">
+      <img class="logo" src="logo.png" alt="IT Team">
       <h1>Together 11</h1>
       <span class="sp"></span>
       <button id="mode" class="modebtn" aria-label="فاتح / غامق" title="فاتح / غامق"></button>
@@ -2355,7 +2357,7 @@ let wmLogos = null;
 // علامة بنفس شكل صور التنظيم: 4 دواير بيضا فيها لوجوهات (Together · ذوقوا · لجنة جمعة · أسقفية الشباب) متوصلة بشريط أبيض رفيع بيمتد لحافة الصورة
 async function getWatermark(pos) {
   if (pos === "off") return null;
-  if (!wmLogos) wmLogos = await Promise.all(["logo.png", "org-jemtipi.png", "org-lagna.png", "org-youth.png", "org-it.png"].map(loadImg));
+  if (!wmLogos) wmLogos = await Promise.all(["logo.png", "org-jemtipi.png", "org-lagna.png", "org-youth.png"].map(loadImg));
   return (c) => {
     const W = c.width, H = c.height, ctx = c.getContext("2d"), m0 = Math.min(W, H);
     const d = Math.max(24, Math.round(m0 * 0.062)), r = d / 2, gap = d * 0.3, n = wmLogos.length, total = n * d + (n - 1) * gap;

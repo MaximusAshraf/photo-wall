@@ -81,6 +81,7 @@ if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.proto
   .spin { width:44px; height:44px; border-radius:50%; border:5px solid #1c4f9433; border-top-color:var(--navy); animation:sp 1s linear infinite; margin:auto; }
   @keyframes sp { to { transform:rotate(360deg); } }
 #btn-see{display:none!important}
+  .pw { text-align:center; font-size:11.5px; font-weight:700; letter-spacing:.3px; color:#64748b; opacity:.85; margin:14px 0 0; }   /* زي تطبيق الدليل */
 </style>
 </head>
 <body>
@@ -89,7 +90,7 @@ if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.proto
 
 <!-- شاشة الكود: بتظهر لو حد دخل من البوستر من غير كارت -->
 <section id="s-code" class="screen"><div class="panel">
-  <img class="logo" src="logo.png" alt="Together 11">
+  <img class="logo" src="logo.png" alt="IT Team">
   <h1>أهلاً بيك في Together 11 👋<small>الكود هو مفتاحك عشان تصوّر وتظهر على الشاشة</small></h1>
   <ol class="steps">
     <li><b>1</b><span>خد كارت<small>من المنظمين، فيه كود ليك</small></span></li>
@@ -104,15 +105,17 @@ if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.proto
   <button id="btn-code" class="primary">ادخل الكود وكمّل</button>
   <div id="err-code" class="err"></div>
   <div class="help">معاكش كارت؟ اسأل حد من فريق التنظيم وهيديك واحد 🎟️</div>
+  <p class="pw" dir="ltr">Powered by IT Team – لجنة جامعة</p>
 </div></section>
 
 <section id="s-start" class="screen"><div class="panel">
-  <img class="logo" src="logo.png" alt="Together 11">
+  <img class="logo" src="logo.png" alt="IT Team">
   <h1 id="start-title">جاهز تصوّر؟ 📸<small>صورتك هتظهر على الشاشة الكبيرة</small></h1>
   <p>هنطلب إذنك لفتح الكاميرا. صوّر نفسك وبص كويس للكاميرا وابتسم 😄</p>
   <input id="visitor-name" maxlength="24" autocomplete="name" placeholder="اسمك (اختياري)" style="width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1.5px solid #d3d9e6;text-align:center">
   <button id="btn-start" class="primary">افتح الكاميرا</button>
   <div id="err-start" class="err"></div>
+  <p class="pw" dir="ltr">Powered by IT Team – لجنة جامعة</p>
 </div></section>
 
 <section id="s-cam" class="screen"><div class="panel">
@@ -142,6 +145,7 @@ if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.proto
   <a id="btn-see" class="primary linkbtn" href="#">شوف صورتك وسط الصور 👀</a>
   <button id="btn-retake2" class="primary" style="display:none">صوّر تاني</button>
   <a id="btn-find" href="find.html" style="display:none; font-size:14px; font-weight:700; color:var(--accent); text-decoration:underline">📷 لاقي صورك في معرض اليوم</a>
+  <p class="pw" dir="ltr">Powered by IT Team – لجنة جامعة</p>
 </div></section>
 
 <script type="module">
