@@ -1,0 +1,238 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function counterAfter() {
+      return getAfter(/databases/$(database)/documents/meta/counter).data.count;
+    }
+
+    // الأدمن: لازم الـ batch نفسها تكتب adminTokens/t بنفس وقت الطلب وبكلمة السر الصحيحة
+    // (فمفيش token قديم يتعاد استخدامه)
+    function isAdmin() {
+      let tok = getAfter(/databases/$(database)/documents/adminTokens/t).data;
+      return tok.t == request.time
+          && tok.pw == get(/databases/$(database)/documents/secrets/admin).data.pass;
+    }
+
+    // فريق الميديا (/media): كلمة سر منفصلة، بتسمح برفع صور المعرض بس (من غير مسح)
+    function isMedia() {
+      return false;
+    }
+
+    // هل الأدمن مفعّل إلزام الكود؟
+    function codesOn() {
+      return exists(/databases/$(database)/documents/meta/control)
+          && get(/databases/$(database)/documents/meta/control).data.get('codesRequired', false) == true;
+    }
+
+    // القبول التلقائي: شغال إلا لو الأدمن قفله (لو مقفول، أي صورة جديدة لازم تتعلم pending وتستنى موافقة)
+    function autoOn() {
+      return !exists(/databases/$(database)/documents/meta/control)
+          || get(/databases/$(database)/documents/meta/control).data.get('autoApprove', true) != false;
+    }
+
+    // كلمة سر الأدمن: تتعمل مرة واحدة فقط ومحدش يقدر يقراها
+    match /secrets/{d} {
+      allow create: if d == 'admin'
+                    && request.resource.data.keys().hasOnly(['pass'])
+                    && request.resource.data.pass is string
+                    && request.resource.data.pass.size() >= 4;
+      allow read, update, delete: if false;
+    }
+
+    match /adminTokens/{d} {
+      allow create, update: if d == 't'
+                            && request.resource.data.keys().hasOnly(['pw', 't'])
+                            && request.resource.data.t == request.time;
+      allow read, delete: if false;
+    }
+
+    // أوامر الأدمن للشاشة (تحديث الصفحة، عدد الصور في اللوحة، إلزام الكود)
+    match /meta/control {
+      allow read: if true;
+      allow create, update: if isAdmin();
+    }
+
+    // أبواب صفحات التطبيق (فتح/قفل): مستند صغير منفصل عشان تغيير أي إعداد تاني مايصحّيش كل الموبايلات
+    match /meta/gates {
+      allow read: if true;
+      allow create, update: if isAdmin();
+    }
+
+    // عداد الصور: يزيد واحد بس في كل مرة، والأدمن يقدر يمسحه (إعادة البداية)
+    match /meta/counter {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['count'])
+                    && request.resource.data.count == 1;
+      allow update: if request.resource.data.keys().hasOnly(['count'])
+                    && request.resource.data.count == resource.data.count + 1;
+      allow delete: if isAdmin();
+    }
+
+    // الأكواد الصالحة: الزائر يقدر يتأكد من كود واحد (get) بس مفيش قراءة للقائمة كلها
+    match /codes/{c} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // استخدام الكود: بيتسجل مرة واحدة فقط (create فقط) ويربط الكود برقم الصورة
+    match /claims/{c} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if exists(/databases/$(database)/documents/codes/$(c))
+                    && request.resource.data.keys().hasOnly(['n'])
+                    && request.resource.data.n is int
+                    && request.resource.data.n == counterAfter();
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // قائمة الأكواد للأدمن (للطباعة والتصدير): المسار نفسه فيه كلمة السر
+    match /vault/{pw}/codes/{c} {
+      allow read, write: if pw == get(/databases/$(database)/documents/secrets/admin).data.pass;
+    }
+
+    // ---- معرض اليوم (صور يرفعها الأدمن + بحث بالوش) ----
+    // حالة شاشة العرض (بتكتبها الشاشة نفسها): اللوحة المعروضة وميعاد التبديل. الأدمن بيقراها بس.
+    match /meta/wall {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(['board', 'boards', 'from', 'to', 'count', 'size', 'nextBoard', 'inMs', 'pinned', 't'])
+                            && request.resource.data.board is int && request.resource.data.boards is int
+                            && request.resource.data.count is int && request.resource.data.size is int
+                            && request.resource.data.pinned is bool
+                            && (request.resource.data.from is int || request.resource.data.from == null)
+                            && (request.resource.data.to is int || request.resource.data.to == null)
+                            && (request.resource.data.nextBoard is int || request.resource.data.nextBoard == null)
+                            && (request.resource.data.inMs is int || request.resource.data.inMs == null)
+                            && request.resource.data.t == request.time;
+      allow delete: if isAdmin();
+    }
+
+    // فهرس الوشوش مقسّم على مستندات: الزائر بيقرا مستند مستند (get) بالرقم من meta/gallery
+    match /meta/gallery {
+      allow read: if true;
+      allow create, update: if isAdmin() || isMedia();
+      allow delete: if isAdmin();
+    }
+    // تأكيد دخول الميديا
+    match /meta/mediaPing {
+      allow create, update: if isMedia();
+    }
+    match /gidx/{k} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isAdmin() || isMedia();
+      allow delete: if isAdmin();
+    }
+    // الصورة المصغّرة والكاملة: get بس بالـ id (مفيش تصفح عام للمعرض)
+    match /gthumbs/{id} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if (isAdmin() || isMedia())
+                            && request.resource.data.keys().hasOnly(['th', 't'])
+                            && request.resource.data.th is string
+                            && request.resource.data.th.size() < 120000;
+      allow delete: if isAdmin();
+    }
+    match /gfull/{id} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if (isAdmin() || isMedia())
+                            && request.resource.data.keys().hasOnly(['img', 't'])
+                            && request.resource.data.img is string
+                            && request.resource.data.img.size() < 900000;
+      allow delete: if isAdmin();
+    }
+
+    // سجل نشاط الأدمن: المسار نفسه فيه كلمة السر (زي الأكواد) فمحدش غير الأدمن يقراه أو يكتب فيه
+    match /vault/{pw}/log/{id} {
+      allow read, delete: if pw == get(/databases/$(database)/documents/secrets/admin).data.pass;
+      allow create: if pw == get(/databases/$(database)/documents/secrets/admin).data.pass
+                    && request.resource.data.keys().hasOnly(['who', 'act', 'd', 't'])
+                    && request.resource.data.who is string && request.resource.data.who.size() <= 24
+                    && request.resource.data.act is string && request.resource.data.act.size() <= 24
+                    && request.resource.data.d is string && request.resource.data.d.size() <= 200
+                    && request.resource.data.t == request.time;
+    }
+
+    // سبب رفض صورة (اختياري): الأدمن بيكتبه قبل حذف الصورة، وصاحب الصورة بيقراه بالرقم (get بس)
+    match /rejections/{n} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isAdmin()
+                            && request.resource.data.keys().hasOnly(['reason', 't'])
+                            && request.resource.data.reason is string && request.resource.data.reason.size() <= 140
+                            && request.resource.data.t == request.time;
+      allow delete: if isAdmin();
+    }
+
+    // نتيجة فحص المحتوى (للأدمن): s خطورة، h إشارة يد، f مشبوهة، by auto/manual، ok موافقة الأدمن، w السبب
+    function modOk() {
+      return !('mod' in request.resource.data)
+          || (request.resource.data.mod is map
+              && request.resource.data.mod.keys().hasOnly(['s', 'h', 'f', 'by', 'ok', 'w'])
+              && request.resource.data.mod.f is bool);
+    }
+
+    // الصور: إضافة فقط للزوار، والحذف للأدمن فقط
+    match /photos/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['img', 'n', 't', 'demo', 'code', 'vip', 'vt', 'pending', 'delay', 'name'])
+                    && (!('demo' in request.resource.data) || request.resource.data.demo == true)
+                    && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 24))
+                    && request.resource.data.img is string
+                    && request.resource.data.img.size() < 250000
+                    && request.resource.data.img[0:23] == 'data:image/jpeg;base64,'
+                    && request.resource.data.n is int
+                    && request.resource.data.n == counterAfter()
+                    && id == string(request.resource.data.n)
+                    && request.resource.data.t == request.time
+                    // المراجعة: pending بس مسموح بـ true، ولو القبول التلقائي مقفول لازم تبقى pending (الصور التجريبية من الأدمن مستثناة)
+                    && (!('pending' in request.resource.data) || request.resource.data.pending == true)
+                    && (autoOn() || ('pending' in request.resource.data) || ('demo' in request.resource.data && isAdmin()))
+                    // التأخير: بس لو الأدمن مفعّل "موافقة تلقائية بعد تأخير" وبنفس المدة اللي محددها (فمحدش يقصّر المدة لنفسه)
+                    && (!('delay' in request.resource.data)
+                        || (request.resource.data.pending == true && request.resource.data.delay is int
+                            && exists(/databases/$(database)/documents/meta/control)
+                            && get(/databases/$(database)/documents/meta/control).data.get('reviewMode', 'instant') == 'delay'
+                            && request.resource.data.delay == get(/databases/$(database)/documents/meta/control).data.get('reviewDelaySec', 60)))
+                    // صورة VIP: لازم كود VIP حقيقي (أو صورة تجريبية من الأدمن)
+                    && (!('vip' in request.resource.data)
+                        || (request.resource.data.vip == true
+                            && (('demo' in request.resource.data && isAdmin())
+                                || ('code' in request.resource.data
+                                    && get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.get('vip', false) == true))))
+                    // نوع الـ VIP (g ذهبي / s فضي): بس مع vip، ولازم يطابق نوع الكود
+                    && (!('vt' in request.resource.data)
+                        || (request.resource.data.vip == true && request.resource.data.vt in ['g', 's']
+                            && (('demo' in request.resource.data && isAdmin())
+                                || ('code' in request.resource.data
+                                    && get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.get('vt', 'g') == request.resource.data.vt))))
+                    // لو الإلزام شغال: لازم كود (أو صورة تجريبية من الأدمن)
+                    && (!codesOn()
+                        || 'code' in request.resource.data
+                        || ('demo' in request.resource.data && isAdmin()))
+                    // لو فيه كود: لازم يتسجل (claim) في نفس العملية وبنفس رقم الصورة
+                    && (!('code' in request.resource.data)
+                        || (request.resource.data.code is string
+                            && existsAfter(/databases/$(database)/documents/claims/$(request.resource.data.code))
+                            && getAfter(/databases/$(database)/documents/claims/$(request.resource.data.code)).data.n
+                               == request.resource.data.n));
+      // الأدمن بس: يوافق (pending → false + appBy/appAt) و/أو يكتب نتيجة فحص المحتوى mod. ومحدش يعدّل حاجة تانية
+      // + الأدمن يقدر يحوّل صورة لـ VIP أو يشيل الـ VIP (vip: true/false فقط)
+      allow update: if isAdmin() && modOk()
+                    && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mod'])
+                        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['vip', 'vt']) && request.resource.data.vip is bool && (!('vt' in request.resource.data) || request.resource.data.vt in ['g', 's']))
+                        // لف الصورة من الأدمن: img بس، JPEG وبنفس حد الحجم
+                        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['img'])
+                            && request.resource.data.img is string && request.resource.data.img.size() < 250000
+                            && request.resource.data.img[0:23] == 'data:image/jpeg;base64,')
+                        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pending', 'appBy', 'appAt', 'mod'])
+                            && request.resource.data.pending == false
+                            && (!('appBy' in request.resource.data) || (request.resource.data.appBy is string && request.resource.data.appBy.size() <= 24))
+                            && (!('appAt' in request.resource.data) || request.resource.data.appAt == request.time)));
+      allow delete: if isAdmin();
+    }
+  }
+}

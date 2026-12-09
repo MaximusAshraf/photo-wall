@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<!-- Sentry (Loader): بيحمّل الـSDK بس لما يحصل خطأ فعلًا، فمفيش استهلاك نت زيادة. من غير Replay ولا Tracing ولا بيانات شخصية -->
+<script>window.sentryOnLoad=function(){Sentry.init({sendDefaultPii:false,tracesSampleRate:0,replaysSessionSampleRate:0,replaysOnErrorSampleRate:0,ignoreErrors:[/ResizeObserver/,/Non-Error promise rejection/,/Load failed/,/Failed to fetch/,/NetworkError/,/The operation was aborted/,/AbortError/],beforeSend:function(e){try{if(e.request){if(e.request.url)e.request.url=String(e.request.url).split("#")[0];if(e.request.headers)delete e.request.headers.Referer}}catch(x){}return e},beforeBreadcrumb:function(b){try{if(b.data){if(b.data.from)b.data.from=String(b.data.from).split("#")[0];if(b.data.to)b.data.to=String(b.data.to).split("#")[0];if(b.data.url)b.data.url=String(b.data.url).split("#")[0]}}catch(x){}return b}})};
+if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.protocol!=="file:"){var s=document.createElement("script");s.src="https://js-de.sentry-cdn.com/c618573d28f6d62a84b8deca0725cc75.min.js";s.crossOrigin="anonymous";document.head.appendChild(s)}</script>
+
+<!-- Firebase/Google Analytics 4 + تتبع الأخطاء (ويب مفيهوش Crashlytics، فالأخطاء بتتسجل كأحداث exception) -->
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="favicon.png">
+<title>Together 11 - Wall</title>
+<style>
+  :root { --base:600px; --k:1; --bg:#0b0b10; --accent:#80c828; --sw:clamp(84px,7.2vw,160px); --sh:0px; }   /* --sw/--sh: مساحة الشريط الجانبي (لوجوهات التنظيم) */
+  * { box-sizing:border-box; margin:0; }
+  html,body { height:100%; overflow:hidden; }
+  html.nocur, html.nocur * { cursor:none !important; }   /* السهم بيختفي بعد ٥ ثواني من غير حركة */
+  html { background:radial-gradient(120% 80% at 100% 100%, rgba(128,200,40,.28) 0%, rgba(128,200,40,0) 55%), linear-gradient(160deg,#133a74 0%,#1d56a2 55%,#2a68b8 100%) fixed; }   /* ألوان لوجو Together: أزرق وأخضر */
+  #stage { position:fixed; left:0; top:0; right:var(--sw); bottom:var(--sh); transition:opacity .45s ease; }
+  #stage.fade { opacity:0; }
+  /* كل مربع حجمه ثابت (BASE) ويتحرك/يتصغر بـ transform فقط (أخف على الجهاز مع عدد كبير) */
+  .tile { position:absolute; left:0; top:0; width:var(--base,600px); height:var(--base,600px); padding:0; transform-origin:0 0;
+    transition:transform .7s cubic-bezier(.2,.8,.2,1); will-change:transform; }
+  .tile.notrans { transition:none; }
+  /* وضع "صورتي": مربع المستخدم متميز ويبان فوق الباقي */
+  .tile.me img { box-shadow:0 0 0 calc(12px * var(--k)) var(--accent), 0 0 calc(90px * var(--k)) var(--accent);
+    animation:pop .9s cubic-bezier(.2,1.2,.3,1) both, pulse 1.8s ease-in-out .9s infinite; }
+  .tile.me::after { content:"إنت 👋"; position:absolute; right:calc(26px * var(--k)); bottom:calc(26px * var(--k)); background:var(--accent); color:#14376b;
+    font:800 calc(64px * var(--k))/1 system-ui,sans-serif; padding:calc(12px * var(--k)) calc(26px * var(--k)); border-radius:calc(60px * var(--k)); }
+  @keyframes pulse { 50% { box-shadow:0 0 0 calc(22px * var(--k)) var(--accent), 0 0 calc(130px * var(--k)) var(--accent); } }
+  .tile img { width:100%; height:100%; object-fit:cover; display:block; border-radius:0; background:#222; }
+  .tile.pop img { animation:pop .9s cubic-bezier(.2,1.2,.3,1) both; }
+  /* ---- VIP: إطار ذهبي + تاج + شارة، في نص اللوحة وأكبر شوية ---- */
+  .tile.vip { z-index:6; }
+  .tile.vip img { box-shadow:0 0 0 calc(8px * var(--k)) #f2c230, 0 0 0 calc(13px * var(--k)) #fff1b0; border-radius:calc(14px * var(--k)); position:relative; z-index:1; }
+  /* توهج VIP: تدرّج لوني ثابت (أخف بكتير من ظل مموّه + أنيميشن) عشان التبديل ميتقطعش */
+  .tile.vip::before { content:""; position:absolute; inset:-9%; border-radius:50%;
+    background:radial-gradient(closest-side, rgba(255,205,60,.75) 62%, rgba(255,205,60,0) 100%); pointer-events:none; }
+  .crown { position:absolute; top:calc(-46px * var(--k)); right:calc(14px * var(--k)); font-size:calc(130px * var(--k)); line-height:1; transform:rotate(14deg); filter:drop-shadow(0 calc(8px * var(--k)) calc(12px * var(--k)) rgba(0,0,0,.55)); z-index:2; }
+  .vtag { position:absolute; left:50%; bottom:calc(-6px * var(--k)); transform:translateX(-50%); z-index:2; background:linear-gradient(135deg,#b8860b,#ffe27a 50%,#b8860b);
+    color:#3a2800; font:900 calc(66px * var(--k))/1 system-ui,sans-serif; letter-spacing:calc(6px * var(--k)); padding:calc(10px * var(--k)) calc(40px * var(--k)); border-radius:calc(60px * var(--k)); box-shadow:0 calc(6px * var(--k)) calc(18px * var(--k)) rgba(0,0,0,.45); }
+  /* VIP فضي: إطار فضي وتوهج أبيض وشارة فضية (الذهبي فوقه في الأولوية) */
+  .tile.vip.silver img { box-shadow:0 0 0 calc(8px * var(--k)) #b8c0cc, 0 0 0 calc(13px * var(--k)) #f1f5f9; }
+  .tile.vip.silver::before { background:radial-gradient(closest-side, rgba(226,232,240,.7) 62%, rgba(226,232,240,0) 100%); }
+  .vtag.s { background:linear-gradient(135deg,#6b7280,#f3f4f6 50%,#6b7280); color:#1f2937; }
+  .vtag { display:none !important; }
+  .tile.vip.me::after { right:auto; left:calc(26px * var(--k)); }
+  #veil { position:absolute; inset:0; z-index:30; pointer-events:none; opacity:0; transition:opacity .6s;
+    background:radial-gradient(circle at 50% 50%, rgba(255,214,90,.28), rgba(8,12,28,.86) 70%); }
+  #veil.on { opacity:1; }
+  #veil b { position:absolute; top:5vh; left:0; right:0; text-align:center; font:900 7vmin/1.2 "Tajawal",system-ui,sans-serif; color:#ffe27a; text-shadow:0 4px 30px rgba(255,190,40,.9);
+    transform:translateY(-30px); opacity:0; transition:all .7s .3s; }
+  #veil.on b { transform:none; opacity:1; }
+  #fx { position:absolute; inset:0; width:100%; height:100%; }
+  @keyframes vipin { from { transform:scale(.2) rotate(-8deg); opacity:0; } 70% { transform:scale(1.06) rotate(1deg); opacity:1; } to { transform:none; } }
+  .tile.big img { animation:vipin .9s cubic-bezier(.2,1.1,.3,1) both; }
+  /* زرار صغير للتصوير: بيظهر على الموبايل بس، صغير وشفاف عشان ميخبيش الصور */
+  #cam { display:none; position:fixed; z-index:5; left:10px; bottom:10px; width:44px; height:44px; border-radius:50%;
+    background:rgba(0,0,0,.4); backdrop-filter:blur(4px); place-items:center; font-size:21px; text-decoration:none;
+    cursor:pointer; opacity:.75; }
+  @media (pointer:coarse) and (max-width:900px) { #cam { display:grid; } }
+  /* ---- الشريط الجانبي: لوجوهات صغيرة متناسقة (Together + جهات التنظيم) ---- */
+  #side { position:fixed; z-index:8; top:0; right:0; bottom:var(--sh); width:var(--sw); padding:2.4vh .5vw; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:2.2vh;   /* فوق على الجنب */
+    background:none; }
+  #side .sd-brand { width:100%; }
+  #side .sd-brand img { width:100%; height:auto; display:block; background:#fff; border-radius:1.8vmin; padding:.9vmin 1.1vmin; box-shadow:0 4px 14px rgba(8,25,60,.3); }
+  #side .sd-orgs { width:100%; display:flex; flex-direction:column; align-items:center; gap:1.6vh; }
+  #side .sd-card { width:100%; aspect-ratio:1; background:#fff; border-radius:1.8vmin; padding:1vmin; box-shadow:0 4px 14px rgba(8,25,60,.3); display:grid; place-items:center; overflow:hidden; }
+  #side .sd-card img { width:100%; height:100%; max-width:100%; max-height:100%; min-width:0; min-height:0; object-fit:contain; display:block; }
+  .noside { --sw:0px; --sh:0px; }
+  .noside #side { display:none; }
+  /* شاشة طويلة (موبايل/بورتريه): الشريط الرفيع ينزل تحت */
+  @media (max-aspect-ratio:1/1) {
+    :root { --sw:0px; --sh:9vh; }
+    #side { top:auto; bottom:0; left:0; right:0; width:auto; height:var(--sh); padding:.8vh 3vw; flex-direction:row; justify-content:center; gap:4vw; border-left:0; }
+    #side .sd-brand { width:auto; } #side .sd-brand img { width:auto; height:6.6vh; padding:.6vh .9vh; }
+    #side .sd-orgs { width:auto; flex-direction:row; gap:2.4vw; } #side .sd-card { width:auto; height:6.6vh; aspect-ratio:1; padding:.6vh; }
+  }
+  @keyframes pop { from { transform:scale(0); opacity:0; } 60% { opacity:1; } to { transform:scale(1); } }
+</style>
+</head>
+<body>
+
+<div id="stage"></div>
+<aside id="side">
+  <div class="sd-orgs"><div class="sd-card"><img src="org-youth.png" alt="أسقفية الشباب"></div>
+    <div class="sd-card"><img src="org-lagna.png" alt="لجنة جمعة"></div></div>
+  <div class="sd-brand"><img src="logo.png" alt="Together 11"></div>
+  <div class="sd-orgs"><div class="sd-card"><img src="org-jemtipi.png" alt="ذوقوا Jemtipi"></div>
+    <div class="sd-card"><img src="org-it.png" alt="IT Team"></div></div>
+</aside>
+<a id="cam" href="./" aria-label="صوّر نفسك">📸</a>
+
+<script type="module">
+import { SETTINGS } from "./config.js";
+const params = new URLSearchParams(location.search);
+// للاختبار فقط: ?idle=3000&board=3000&size=20
+let BOARD_SIZE = Number(params.get("size")) || SETTINGS.BOARD_SIZE;
+let IDLE_MS = Number(params.get("idle")) || SETTINGS.IDLE_MS;
+let BOARD_MS = Number(params.get("board")) || SETTINGS.BOARD_MS;
+let pinned = false, holdUntil = 0;   // الأدمن: تثبيت لوحة / إضافة وقت قبل التبديل
+const BASE = SETTINGS.MAX_TILE;   // مقاس عنصر المربع (= مقاس الصورة الأصلي). التكبير/التصغير بـ transform
+document.documentElement.style.setProperty("--base", BASE + "px"); document.documentElement.style.setProperty("--k", String(BASE / 600));
+const DEMO = params.has("demo");
+const ME = params.get("me");   // ?me=<رقم صورتي>: يوريني صورتي وسط الصور (من الموبايل)
+
+const stage = document.getElementById("stage");
+if (params.get("side") === "0") document.documentElement.classList.add("noside");   // ?side=0 بيخفي الشريط الجانبي
+
+// على الموبايل: بنرسم اللوحة بنفس تقسيم الشاشة الكبيرة (16:9 افتراضيًا) ونصغّرها لتناسب الموبايل، فمكان صورتك يبقى نفس مكانها على الشاشة. ?vw=&vh= لتغيير النسبة، ?phone=1 للتجربة، ?phone=0 للإلغاء
+const MOBILE = params.get("phone") === "0" ? false : (params.has("phone") || matchMedia("(pointer:coarse) and (max-width:900px)").matches);
+const VW = Number(params.get("vw")) || 1920, VH = Number(params.get("vh")) || 1080;
+function fitStage() {
+  if (!MOBILE) { stage.style.cssText = ""; return; }
+  const side = document.getElementById("side"), portrait = innerHeight > innerWidth;
+  const sideH = side && getComputedStyle(side).display !== "none" && portrait ? side.offsetHeight : 0;
+  const sideW = side && getComputedStyle(side).display !== "none" && !portrait ? side.offsetWidth : 0;
+  const aw = innerWidth - sideW, ah = innerHeight - sideH, k = Math.min(aw / VW, ah / VH);
+  stage.style.cssText = `inset:auto;left:${(aw - VW * k) / 2}px;top:${(ah - VH * k) / 2}px;right:auto;bottom:auto;width:${VW}px;height:${VH}px;transform-origin:0 0;transform:scale(${k})`;
+}
+fitStage();
+
+// ---------- الحالة ----------
+let photos = [];            // مرتبة بالرقم
+let shown = 0;              // اللوحة المعروضة حاليًا
+let lastActivity = Date.now();
+let lastSwitch = Date.now();
+let tiles = new Map();      // id -> element
+
+// ---------- كاش الصور (متفكوكة مسبقًا) عشان التبديل بين اللوحات يبقى ناعم من غير بربشة ----------
+const imgCache = new Map();
+function getImg(p) {
+  const key = p.id + ":" + p.img.length + ":" + p.img.slice(-16);
+  let i = imgCache.get(key);
+  if (!i) {
+    i = new Image(); i.decoding = "async"; i.src = p.img; i._key = key;
+    i._ready = i.decode().catch(() => {});
+    imgCache.set(key, i);
+  }
+  return i;
+}
+const prewarm = (board) => Promise.all(boardPhotos(board).map((p) => getImg(p)._ready));
+const pruneCache = () => {
+  if (imgCache.size <= photos.length * 1.3 + 20) return;
+  const keep = new Set(photos.map((p) => p.id + ":" + p.img.length + ":" + p.img.slice(-16)));
+  for (const k of imgCache.keys()) if (!keep.has(k)) imgCache.delete(k);
+};
+
+// ---------- بلّغ الأدمن بالحالة: اللوحة المعروضة وميعاد التبديل ----------
+let reportFn = null, repT = 0, lastRepKey = "", lastRepAt = 0;
+function report(force) {
+  if (!reportFn || ME) return;
+  clearTimeout(repT);
+  const wait = force ? 1200 : Math.max(1200, 30000 - (Date.now() - lastRepAt));   // كتابة حالة الشاشة: مرة كل ٣٠ ثانية على الأكتر (إلا الأحداث المهمة)
+  repT = setTimeout(() => {
+    const list = boardPhotos(shown), now = Date.now();
+    let next = null, inMs = null;
+    if (boardCount() > 1 && !pinned) { next = (shown + 1) % boardCount(); inMs = Math.max(0, Math.max(lastActivity + IDLE_MS, lastSwitch + BOARD_MS, holdUntil) - now); }
+    const key = [shown, list.length, list[0]?.n, boardCount(), next, BOARD_SIZE, pinned].join("|") + "|" + Math.round((now + (inMs ?? 0)) / 1500);
+    if (!force && key === lastRepKey) return;
+    lastRepKey = key; lastRepAt = Date.now();
+    reportFn({ board: shown, boards: boardCount(), from: list[0]?.n ?? null, to: list.length ? list[list.length - 1].n : null,
+      count: list.length, size: BOARD_SIZE, nextBoard: next, inMs: inMs === null ? null : Math.round(inMs), pinned });
+  }, wait);
+}
+
+// الـ VIP موجودين في كل لوحات العرض دايمًا (الذهبي الأول وبعده الفضي)، والصور العادية بتتقسم على اللوحات بالباقي من حجم اللوحة. لو الـ VIP كتير (أكتر من نص اللوحة) الزيادة بتتعامل كصور عادية
+const vipTier = (p) => (p.vt === "s" ? 1 : 0);
+let _vc = { src: null, size: 0, pin: [], rest: [] };
+function split() {
+  if (_vc.src === photos && _vc.size === BOARD_SIZE) return _vc;
+  const pin = photos.filter((p) => p.vip).sort((a, b) => vipTier(a) - vipTier(b) || a.n - b.n).slice(0, Math.max(0, Math.floor(BOARD_SIZE / 2))), ids = new Set(pin.map((p) => p.id));
+  _vc = { src: photos, size: BOARD_SIZE, pin, rest: photos.filter((p) => !ids.has(p.id)) };
+  return _vc;
+}
+const perBoard = () => Math.max(1, BOARD_SIZE - split().pin.length);
+const boardCount = () => Math.max(1, Math.ceil(split().rest.length / perBoard()));
+const liveBoard = () => boardCount() - 1;
+const boardPhotos = (b) => { const { pin, rest } = split(), per = perBoard(); return rest.slice(b * per, (b + 1) * per).concat(pin); };
+
+// ---------- التقسيم: مربعات بنفس المقاس، أكبر مقاس يناسب الشاشة ، والمجموعة متوسطة ----------
+function layout(n, W, H) {
+  let best = 1, bestS = 0;
+  for (let c = 1; c <= n; c++) {
+    const r = Math.ceil(n / c);
+    const s = Math.min(W / c, H / r);
+    if (s > bestS + 1e-6) { bestS = s; best = c; }
+  }
+  const c = best, r = Math.ceil(n / c), s = bestS, rects = [];   // أكبر مربع بيناسب الشاشة من غير سقف: الصور تملا المساحة وتفضل مربعات
+  const y0 = (H - r * s) / 2;
+  for (let i = 0; i < n; i++) {
+    const row = Math.floor(i / c);
+    const inRow = row === r - 1 ? n - (r - 1) * c : c;
+    const col = i - row * c;
+    rects.push({ x: (W - inRow * s) / 2 + col * s, y: y0 + row * s, s });
+  }
+  return rects;
+}
+
+let meDone = false, meEl = null, introActive = false;
+const rectOf = new Map();
+const place = (el, r) => {
+  if ((el === meEl && introActive) || el._hold) return;   // لسه بتعمل حركة الدخول
+  let { x, y, s } = r;
+  if (el._vip) { const k = el._k || 1.12; x -= s * (k - 1) / 2; y -= s * (k - 1) / 2; s *= k; }   // الـ VIP أكبر شوية
+  else if (el._adj) { const a = el._adj; x += s * a.ox; y += s * a.oy; s *= a.g; }
+  else s += 1;   // الصور العادية متلاصقة من غير فواصل (تداخل 1px بيمنع الخطوط الرفيعة)   // الجيران بس بيصغروا عشان الـ VIP ميغطيهمش
+  el.style.transform = `translate(${x}px,${y}px) scale(${s / BASE})`;
+};
+
+// الصور اللي جنب VIP (حتى بالقُطر) بتصغر بمقدار مسافة بسيطة من ناحية الـ VIP بس، والباقي بيفضل بحجمه الكامل
+const GAP = 0.09;
+function adjust(r, vips) {
+  let left = 0, right = 0, up = 0, down = 0;
+  const cx = r.x + r.s / 2, cy = r.y + r.s / 2;
+  for (const v of vips) {
+    const dx = v.x + v.s / 2 - cx, dy = v.y + v.s / 2 - cy;
+    if (Math.abs(dx) >= r.s * 1.5 || Math.abs(dy) >= r.s * 1.5) continue;
+    if (dx > r.s * 0.25) right = 1; else if (dx < -r.s * 0.25) left = 1;
+    if (dy > r.s * 0.25) down = 1; else if (dy < -r.s * 0.25) up = 1;
+  }
+  const m = Math.max(left + right, up + down);
+  if (!m) return null;
+  const g = 1 - GAP * m;
+  return { g, ox: (1 - g) / 2 * (1 - (right - left)), oy: (1 - g) / 2 * (1 - (down - up)) };
+}
+
+// الـ VIP ياخدوا المربعات الأقرب لنص الشاشة بس مش ملاصقين لبعض (ناس عاديين حوالين كل واحد)، والباقي بالترتيب
+// أماكن الـ VIP بتثبت: بنفتكر مكان كل VIP ومنغيّرهوش طول ما شكل الشبكة (أعمدة×صفوف) ثابت، فمفيش تحرك مع كل صورة جديدة
+let vipSlots = new Map(), vipSig = "", vipSetSig = "";
+function assign(list, rects) {
+  const vipIdx = list.map((p, i) => (p.vip ? i : -1)).filter((i) => i >= 0);
+  if (!vipIdx.length || vipIdx.length === list.length) { vipSlots.clear(); return rects.slice(); }
+  const cols = Math.max(1, rects.filter((r) => Math.abs(r.y - rects[0].y) < 1).length);
+  const sig = cols + "x" + Math.ceil(list.length / cols) + "@" + Math.round(rects[0].s);
+  const vsig = vipIdx.map((i) => list[i].id + (list[i].vt === "s" ? "s" : "g")).join(",");
+  if (sig !== vipSig || vsig !== vipSetSig) { vipSlots.clear(); vipSig = sig; vipSetSig = vsig; }   // الشبكة اتغيّرت أو مجموعة الـ VIP اتغيّرت: نعيد التوزيع مرة واحدة (الذهبي الأقرب للنص وبعده الفضي)
+  const cx = stage.clientWidth / 2, cy = stage.clientHeight / 2;
+  // VIP بيبدأ في الخط اللي في نص اللوحة على الطول (صف الوسط في شاشة عريضة / عمود الوسط في الطولية) جنب بعض بفاصل مربع، ومبينزلش لخط تاني غير لما الخط يمتلي
+  const wide = stage.clientWidth >= stage.clientHeight, KX = wide ? 1 : 2.2, KY = wide ? 2.2 : 1;
+  const dd = (i) => Math.hypot((rects[i].x + rects[i].s / 2 - cx) * KX, (rects[i].y + rects[i].s / 2 - cy) * KY);
+  const order = rects.map((_, i) => i).sort((a, b) => dd(a) - dd(b));
+  const mid = (i) => ({ x: rects[i].x + rects[i].s / 2, y: rects[i].y + rects[i].s / 2 });
+  // خط الوسط: بنختار تناوب الأماكن (مربع VIP وبعده عادي) بحيث الخط يستوعب أكبر عدد ويقدر يوصل لطرف الشاشة (مسموح الـ VIP يلمس الطرف)
+  const posOf = (i) => (wide ? i % cols : Math.floor(i / cols)), lineOf = (i) => (wide ? Math.floor(i / cols) : i % cols);
+  const lineM = lineOf(order[0]), lineSlots = rects.map((_, i) => i).filter((i) => lineOf(i) === lineM);
+  const cap = (q) => lineSlots.filter((i) => posOf(i) % 2 === q).length, p0 = posOf(order[0]) % 2;
+  const P = cap(p0) >= vipIdx.length ? p0 : (cap(1 - p0) > cap(p0) ? 1 - p0 : p0);
+  for (const [, slot] of [...vipSlots]) if (lineOf(slot) === lineM && posOf(slot) % 2 !== P) { vipSlots.clear(); break; }   // الخط اتملى: نعيد التوزيع مرة بتناوب أوسع
+  const ids = new Set(list.filter((p) => p.vip).map((p) => p.id));
+  const used = new Set(), chosen = [], out = new Array(list.length);
+  for (const [id, slot] of [...vipSlots]) {
+    if (!ids.has(id) || slot >= list.length || used.has(slot)) vipSlots.delete(id);
+    else { used.add(slot); chosen.push(slot); }
+  }
+  // مربع ملاصق (حتى بالقُطر) لـ VIP تاني؟ نتجنبه عشان كل VIP يتحاط بصور ناس عاديين وبينهم مسافة
+  const touches = (i) => chosen.some((j) => Math.abs(mid(i).x - mid(j).x) < rects[i].s * 1.5 && Math.abs(mid(i).y - mid(j).y) < rects[i].s * 1.5);
+  const isS = (pi) => list[pi].vt === "s";
+  const goldY = () => Math.max(-1e9, ...vipIdx.filter((q) => !isS(q) && out[q]).map((q) => out[q].y));
+  [...vipIdx].sort((x, y) => isS(x) - isS(y)).forEach((pi) => {
+    const id = list[pi].id;
+    let slot = vipSlots.get(id);
+    if (slot === undefined && isS(pi)) {   // فضي: ياخد مكان تحت صف الدهبي (مش فوقه)
+      const gy = goldY(), sz = rects[0].s, okFree = (i) => !used.has(i) && !touches(i);
+      slot = order.find((i) => okFree(i) && rects[i].y > gy + sz * 0.5);
+      if (slot === undefined) slot = order.find((i) => !used.has(i) && rects[i].y > gy + sz * 0.5);
+      if (slot === undefined) slot = order.find((i) => okFree(i) && rects[i].y >= gy - 1);
+      if (slot === undefined) slot = order.find((i) => !used.has(i) && rects[i].y >= gy - 1);
+      if (slot !== undefined) { vipSlots.set(id, slot); used.add(slot); chosen.push(slot); }
+    }
+    if (slot === undefined) {   // VIP جديد: أقرب مكان في خط الوسط (بالتناوب) ومش ملاصق لـ VIP
+      slot = order.find((i) => !used.has(i) && lineOf(i) === lineM && posOf(i) % 2 === P && !touches(i));
+      if (slot === undefined) slot = order.find((i) => !used.has(i) && !touches(i));
+      if (slot === undefined) slot = order.find((i) => !used.has(i));   // لو مفيش مكان (VIP كتير): الأقرب المتاح
+      vipSlots.set(id, slot); used.add(slot); chosen.push(slot);
+    }
+    out[pi] = rects[slot];
+  });
+  const rest = rects.map((_, i) => i).filter((i) => !used.has(i));
+  let k = 0;
+  list.forEach((p, i) => { if (!out[i]) out[i] = rects[rest[k++]]; });
+  return out;
+}
+
+// ---------- دخول VIP: ستارة + صورة كبيرة بإطار ذهبي + قصاصات، وبعدين تطير مكانها في النص ----------
+const veil = document.createElement("div");
+veil.id = "veil"; veil.innerHTML = '<canvas id="fx"></canvas><b>ضيف مميز وصل!</b>';
+stage.appendChild(veil);
+let fxRaf = 0;
+function confetti(ms) {
+  const cv = veil.querySelector("canvas"); cv.width = stage.clientWidth; cv.height = stage.clientHeight;
+  const K = Math.max(1, Math.min(stage.clientWidth, stage.clientHeight) / 700), g = cv.getContext("2d"), cols = ["#ffe27a", "#f2c230", "#fff", "#ff9f43", "#5fd0e0", "#ff6b9a"];
+  const ps = Array.from({ length: 240 }, () => ({ x: stage.clientWidth / 2, y: stage.clientHeight * 0.55, vx: (Math.random() - 0.5) * 26 * K, vy: (-Math.random() * 24 - 6) * K,
+    w: (8 + Math.random() * 12) * K, h: (5 + Math.random() * 8) * K, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, c: cols[(Math.random() * cols.length) | 0] }));
+  const t0 = performance.now(); cancelAnimationFrame(fxRaf);
+  const step = (t) => {
+    g.clearRect(0, 0, cv.width, cv.height);
+    for (const p of ps) { p.vy += 0.55 * K; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.vx *= 0.995;
+      g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore(); }
+    if (t - t0 < ms) fxRaf = requestAnimationFrame(step); else g.clearRect(0, 0, cv.width, cv.height);
+  };
+  fxRaf = requestAnimationFrame(step);
+}
+const vipQ = []; let vipBusy = false, vipStart = 0, vipCur = null;
+function queueVip(el, id) { el._hold = true; el.style.visibility = "hidden"; vipQ.push({ el, id }); runVip(); }
+function runVip() {
+  if (vipBusy || !vipQ.length) return;
+  vipBusy = true; vipStart = Date.now();
+  const { el, id } = vipQ.shift(); vipCur = { el, id };
+  if (!el.isConnected) { vipBusy = false; return runVip(); }   // اللوحة اتبدلت
+  const full = Math.min(stage.clientWidth, stage.clientHeight) * 0.74;
+  veil.classList.add("on"); confetti(3600);
+  el.classList.add("notrans", "big"); el.style.zIndex = 40;
+  el.style.transform = `translate(${(stage.clientWidth - full) / 2}px,${(stage.clientHeight - full) / 2 + stage.clientHeight * 0.03}px) scale(${full / BASE})`;
+  el.style.visibility = "visible";
+  const cur = vipCur;
+  setTimeout(() => finishVip(cur, true), 3200);
+}
+// إنهاء دخول VIP: الصورة تطير لمكانها (أو تتحط فورًا لو اتأخرنا)
+function finishVip(cur, fly) {
+  if (!cur || vipCur !== cur) return;   // خلص قبل كده
+  const { el, id } = cur; vipCur = null;
+  veil.classList.remove("on");
+  el.classList.toggle("notrans", !fly); void el.offsetWidth;
+  el._hold = false; el.style.visibility = "visible";
+  const r = rectOf.get(id); if (r) place(el, r);   // تطير لمكانها في نص اللوحة
+  setTimeout(() => { el.style.zIndex = ""; el.classList.remove("big", "notrans"); vipBusy = false; runVip(); }, fly ? 900 : 50);
+}
+// حارس: لو دخول VIP علّق أو الستارة فضلت مفتوحة، نرجّع الشاشة لوضعها الطبيعي
+setInterval(() => {
+  if (!vipBusy && veil.classList.contains("on")) veil.classList.remove("on");
+  if (vipBusy && vipCur && Date.now() - vipStart > 7000) finishVip(vipCur, false);
+  if (vipBusy && !vipCur && Date.now() - vipStart > 9000) { vipBusy = false; runVip(); }
+}, 1000);
+
+// حركة دخول صورتي: تظهر كبيرة في النص وبعدين تطير مكانها وسط الصور
+function intro(el) {
+  meDone = true; meEl = el; introActive = true;
+  const full = Math.min(stage.clientWidth, stage.clientHeight) * 0.8;
+  el.classList.add("notrans");
+  el.style.zIndex = 20;
+  el.style.transform = `translate(${(stage.clientWidth - full) / 2}px,${(stage.clientHeight - full) / 2}px) scale(${full / BASE})`;
+  setTimeout(() => {
+    introActive = false;
+    el.classList.remove("notrans");
+    void el.offsetWidth;
+    place(el, rectOf.get(ME));
+    setTimeout(() => { el.style.zIndex = ""; }, 900);
+  }, 1800);
+}
+
+const startBoard = () => {
+  if (ME) { const i = photos.findIndex((p) => p.id === ME); if (i >= 0) return Math.floor(i / BOARD_SIZE); }
+  return liveBoard();
+};
+
+function render(board, newIds = new Set(), instant = false) {
+  board = Math.max(0, Math.min(board, boardCount() - 1));
+  const list = boardPhotos(board);
+  const rects = assign(list, layout(list.length, stage.clientWidth, stage.clientHeight));
+  const vipRects = list.map((p, i) => (p.vip ? rects[i] : null)).filter(Boolean);
+  // لو الـ VIP كتير (أكتر من ربع اللوحة) مفيش تكبير ولا مسافات: كله بحجم واحد وبس الإطار الذهبي بيميزهم
+  const crowded = vipRects.length > list.length * 0.25;
+  const kOf = crowded ? 1 : 1.12;
+  const adjOf = () => null;   // مفيش تصغير/مسافات للجيران: الـ VIP بيكبر وممكن يغطي شوية على اللي جنبه
+  const keep = new Set(list.map((p) => p.id));
+  for (const [id, el] of tiles) if (!keep.has(id)) { el.remove(); tiles.delete(id); }
+  list.forEach((p, i) => {
+    let el = tiles.get(p.id);
+    if (!el) {
+      el = document.createElement("div");
+      const vipIn = p.vip && newIds.has(p.id) && !ME && vipQ.length < 2;   // لو في طابور VIP: الزيادة تظهر عادي من غير حركة   // VIP جديد: دخول مميز
+      el.className = "tile" + (p.vip ? " vip" : "") + (p.vip && p.vt === "s" ? " silver" : "") + (newIds.has(p.id) && !vipIn ? " pop" : "") + (instant || newIds.has(p.id) ? " notrans" : "");
+      el._vip = !!p.vip; el._k = kOf; el._adj = adjOf(p, i);
+      const img = getImg(p).cloneNode(); img.alt = "";
+      el.appendChild(img);
+      if (p.vip) el.insertAdjacentHTML("beforeend", `<span class="vtag${p.vt === "s" ? " s" : ""}">VIP</span>`);
+      place(el, rects[i]);
+      stage.appendChild(el);
+      tiles.set(p.id, el);
+      if (vipIn) queueVip(el, p.id);
+      else if (newIds.has(p.id)) setTimeout(() => el.classList.remove("pop"), 3000);
+      if (!instant && !vipIn) requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove("notrans")));
+    } else {
+      el._adj = adjOf(p, i); el._k = kOf;
+      const nowVip = !!p.vip;
+      if (el._vip !== nowVip) {   // الأدمن حوّل الصورة دي لـ VIP (أو شال الـ VIP)
+        el._vip = nowVip; el.classList.toggle("vip", nowVip);
+        const tag = el.querySelector(".vtag");
+        if (nowVip && !tag) el.insertAdjacentHTML("beforeend", '<span class="vtag">VIP</span>');
+        else if (!nowVip && tag) tag.remove();
+        place(el, rects[i]);
+        if (nowVip && !ME && !instant && vipQ.length < 2 && el.isConnected) { el.classList.add("notrans"); queueVip(el, p.id); }   // نفس حركة دخول الـ VIP
+      } else place(el, rects[i]);
+    }
+  });
+  list.forEach((p, i) => rectOf.set(p.id, rects[i]));
+  // لو الـ VIP اتغيّر مكانه وهو مش في حركة الدخول، حدّث مكانه
+  list.forEach((p, i) => { const el = tiles.get(p.id); if (el && el._vip !== !!p.vip) { el._vip = !!p.vip; el.classList.toggle("vip", !!p.vip); } });
+  list.forEach((p) => { const el = tiles.get(p.id); if (!el) return; const sv = !!p.vip && p.vt === "s"; if (el.classList.contains("silver") !== sv) { el.classList.toggle("silver", sv); const t = el.querySelector(".vtag"); if (t) t.classList.toggle("s", sv); } });
+  if (ME && tiles.has(ME)) {
+    const el = tiles.get(ME);
+    el.classList.add("me");
+    if (!meDone) intro(el);
+  }
+  if (instant) requestAnimationFrame(() => requestAnimationFrame(() =>
+    tiles.forEach((el) => { if (!(el === meEl && introActive) && !el._hold && !el.classList.contains("big")) el.classList.remove("notrans"); })));
+  shown = board;
+  report();
+}
+
+let switchToken = 0;
+async function switchBoard(board, newIds) {
+  const token = ++switchToken;
+  // نجهّز (نفك) صور اللوحة الجاية قبل ما نبدأ التبديل عشان متظهرش بربشة
+  await Promise.race([prewarm(Math.max(0, Math.min(board, boardCount() - 1))), new Promise((r) => setTimeout(r, 1200))]);
+  if (token !== switchToken) return;   // اتطلب تبديل أحدث
+  stage.classList.add("fade");
+  setTimeout(async () => {
+    if (token !== switchToken) return;
+    tiles.forEach((el) => el.remove()); tiles.clear();
+    render(board, newIds, true);
+    const ready = [...tiles.values()].map((el) => (el.firstChild && el.firstChild.decode ? el.firstChild.decode().catch(() => {}) : null));
+    await Promise.race([Promise.all(ready), new Promise((r) => setTimeout(r, 900))]);
+    if (token !== switchToken) return;
+    stage.classList.remove("fade");
+    lastSwitch = Date.now();
+    report();
+  }, 450);
+}
+
+// ---------- استقبال الصور ----------
+function setPhotos(list, isInitial) {
+  const oldIds = new Set(photos.map((p) => p.id));
+  photos = list;
+  pruneCache();
+  if (isInitial) {
+    render(startBoard(), new Set(), true);
+    lastActivity = lastSwitch = Date.now();
+    return;
+  }
+  const fresh = new Set(list.filter((p) => !oldIds.has(p.id)).map((p) => p.id));
+  if (ME) {   // وضع "صورتي": فاضل على لوحتي، والجديد يظهر لو على نفس اللوحة
+    if (!meDone) render(startBoard(), fresh); else render(shown, fresh);
+    return;
+  }
+  if (!fresh.size) { render(shown); return; }
+  lastActivity = Date.now();
+  if (pinned) { render(shown, fresh); return; }   // مثبّتة: فضّل على اللوحة المثبّتة
+  const live = liveBoard();
+  if (shown !== live) switchBoard(live, fresh);
+  else { render(live, fresh); lastSwitch = Date.now(); }
+}
+
+// الأدمن غيّر عدد الصور في الشاشة
+function setBoardSize(n) {
+  if (!(n >= 1) || n === BOARD_SIZE) return;
+  BOARD_SIZE = n;
+  lastActivity = lastSwitch = Date.now();
+  render(startBoard());
+}
+
+// الأدمن اختار لوحة تتعرض دلوقتي
+function jumpTo(b) {
+  if (!(b >= 0) || ME) return;
+  b = Math.min(b, boardCount() - 1);
+  lastSwitch = Date.now(); lastActivity = Date.now();
+  if (b !== shown) switchBoard(b, new Set()); else report(true);
+}
+
+// ---------- التدوير ----------
+setInterval(() => {
+  const now = Date.now();
+  if (photos.length && !ME && boardCount() > 1 && now - lastSwitch > BOARD_MS * 0.4) prewarm((shown + 1) % boardCount());
+  if (!photos.length || ME || pinned || now < holdUntil || now - lastActivity < IDLE_MS) return;
+  if (now - lastSwitch < BOARD_MS || boardCount() < 2) return;
+  lastSwitch = now;
+  switchBoard((shown + 1) % boardCount(), new Set());
+}, 1000);
+
+addEventListener("resize", () => { fitStage(); render(shown, new Set(), true); });
+
+// ---------- لو حصل خطأ غير متوقع: الشاشة تعمل تحديث لنفسها (مرة في الدقيقة على الأكتر) ----------
+if (!DEMO) {
+  const heal = () => {
+    try { const t = Number(sessionStorage.getItem("wallHeal") || 0); if (Date.now() - t < 60000) return; sessionStorage.setItem("wallHeal", String(Date.now())); } catch {}
+    setTimeout(() => location.reload(), 4000);
+  };
+  addEventListener("error", heal); addEventListener("unhandledrejection", heal);
+}
+
+// ---------- تحديث الصفحة تلقائيًا لو اتنشرت نسخة جديدة ----------
+if (!DEMO) {
+  let ver = null;
+  const check = async () => {
+    try {
+      const t = await (await fetch(location.pathname, { cache: "no-store" })).text();
+      const v = t.length + ":" + t.slice(-200);
+      if (ver && v !== ver) location.reload();
+      ver = v;
+    } catch {}
+  };
+  check(); setInterval(check, 5 * 60 * 1000);
+}
+
+// ---------- المصدر ----------
+if (DEMO) {
+  // وضع تجريبي بدون Firebase: ?demo=1  (اختياري: &fast=1 &start=45 &stop=1 &size=20)
+  const make = (n) => {
+    const c = document.createElement("canvas"); c.width = c.height = 240;
+    const g = c.getContext("2d");
+    const h = (n * 47) % 360;
+    const grd = g.createLinearGradient(0, 0, 240, 240);
+    grd.addColorStop(0, `hsl(${h},80%,55%)`); grd.addColorStop(1, `hsl(${(h + 60) % 360},80%,35%)`);
+    g.fillStyle = grd; g.fillRect(0, 0, 240, 240);
+    g.fillStyle = "#fff"; g.font = "bold 100px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(n, 120, 125);
+    const ev = Number(params.get("vip") || 0);
+    const isV = ev > 0 && n % ev === 0;
+    return { id: String(n), n, img: c.toDataURL("image/jpeg", 0.7), vip: isV, ...(isV && Math.floor(n / ev) % 2 === 0 ? { vt: "s" } : {}) };   // تجربة: الـ VIP بالتناوب ذهبي/فضي
+  };
+  let n = Number(params.get("start") || 0);
+  const all = []; for (let i = 1; i <= n; i++) all.push(make(i));
+  setPhotos(all.slice(), true);
+  setInterval(() => { if (n >= 700 || params.has("stop")) return; n++; all.push(make(n)); setPhotos(all.slice(), false); },
+    params.has("fast") ? 700 : 2500);
+} else {
+  const { db } = await import("./db.js");
+  const { collection, query, orderBy, onSnapshot, doc, setDoc, serverTimestamp, getDoc, getDocs, getCountFromServer, where } =
+    await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js");
+  // ---- نسخة الصور على الجهاز (IndexedDB): التواريخ بتتحوّل لأرقام وترجع بنفس شكل Timestamp
+  const LOCAL = params.has("local"); let saveT = 0;
+  const idb = () => new Promise((res, rej) => { const r = indexedDB.open("t11wall-photos", 1); r.onupgradeneeded = () => r.result.createObjectStore("p", { keyPath: "id" }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const enc = (p) => { const o = {}; for (const k in p) { const v = p[k]; o[k] = v && typeof v.toMillis === "function" ? { __ts: v.toMillis() } : v; } return o; };
+  const dec = (o) => { const p = {}; for (const k in o) { const v = o[k]; p[k] = v && typeof v === "object" && "__ts" in v ? { toMillis: () => v.__ts, toDate: () => new Date(v.__ts) } : v; } return p; };
+  const saveLocal = async (list) => { const d = await idb(); await new Promise((res, rej) => { const tx = d.transaction("p", "readwrite"), st = tx.objectStore("p"); st.clear(); list.forEach((p) => st.put(enc(p))); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); d.close(); };
+  const loadLocal = async () => { const d = await idb(); const r = await new Promise((res, rej) => { const q = d.transaction("p").objectStore("p").getAll(); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); d.close(); return r.map(dec).sort((a, b) => (a.n || 0) - (b.n || 0)); };
+  const note = (t) => { let e = document.getElementById("lcNote"); if (!e) { e = document.createElement("div"); e.id = "lcNote"; e.style.cssText = "position:fixed;left:12px;bottom:12px;z-index:9998;background:rgba(15,23,42,.82);color:#fff;padding:7px 12px;border-radius:10px;font:700 13px Cairo,Tahoma,sans-serif;direction:rtl;transition:opacity .4s;pointer-events:none"; document.body.appendChild(e); } e.textContent = t; e.style.opacity = 1; clearTimeout(e._t); e._t = setTimeout(() => (e.style.opacity = 0), 7000); };
+  reportFn = (d) => setDoc(doc(db, "meta", "wall"), { ...d, t: serverTimestamp() }).catch(() => {});
+  setInterval(() => report(true), 60 * 1000);   // نبض: الأدمن يعرف إن الشاشة شغالة
+
+  // أوامر الأدمن (لحظي): تحديث الصفحة + عدد الصور في الشاشة
+  let baseline, cmdBase, scanOn = false, scanHold = true, wallFrom = 0, keepSig = "", keepVip = [];
+  let controlReady = null; const controlP = new Promise((r) => (controlReady = r));   // وضع «صورتي»: نستنى أول قراءة للتحكم
+  onSnapshot(doc(db, "meta", "control"), (s) => {
+    const d = s.data() || {};
+    const r = d.reload?.toMillis?.() ?? null;
+    if (baseline === undefined) baseline = r;
+    else if (r !== baseline) location.reload();
+    if (d.boardSize) setBoardSize(Number(d.boardSize));
+    { const wf = Number(d.wallFrom) || 0, kv = (Array.isArray(d.archives) ? d.archives : []).filter((g) => g && g.kv === true).map((g) => [g.from, g.to]), ks = JSON.stringify(kv);
+      if (wf !== wallFrom || ks !== keepSig) { wallFrom = wf; keepVip = kv; keepSig = ks; if (typeof deliver === "function") deliver(false); } }   // أرشفة: الصور اللي رقمها أقل من wallFrom مبتظهرش على الشاشة
+    { const so = d.scanOn === true, sh = d.scanHold !== false; if (so !== scanOn || sh !== scanHold) { scanOn = so; scanHold = sh; if (typeof deliver === "function") deliver(false); } }
+    // سرعة التبديل ومدة الانتظار بعد صورة جديدة (من الأدمن)
+    if (!params.get("board") && d.boardSec >= 2) BOARD_MS = d.boardSec * 1000;
+    if (!params.get("idle") && d.idleSec >= 0) IDLE_MS = d.idleSec * 1000;
+    const pin = d.pinned === true;
+    if (pin !== pinned) { pinned = pin; lastSwitch = Date.now(); report(true); }
+    // أمر "اعرض اللوحة دي دلوقتي" وأمر "زوّد وقت"
+    const j = d.jump?.at?.toMillis?.() ?? null, ex = d.extend?.at?.toMillis?.() ?? null;
+    if (cmdBase === undefined) cmdBase = { j, ex };
+    else {
+      if (j !== cmdBase.j) { cmdBase.j = j; jumpTo(Number(d.jump.board)); }
+      if (ex !== cmdBase.ex) { cmdBase.ex = ex; holdUntil = Math.max(holdUntil, Date.now()) + Number(d.extend.ms || 10000); report(true); }
+    }
+    if (controlReady) { controlReady(); controlReady = null; }
+  });
+
+  // الصور: اللي مستني موافقة مبيظهرش، إلا لو ليه مدة موافقة تلقائية (delay) وعدّت. الأدمن لو وافق بدري بيشيل pending.
+  let initial = true, raw = [], dueTimer = 0;
+  const dueOf = (p) => (p.pending === true && p.delay > 0 && p.t && p.t.toMillis ? p.t.toMillis() + p.delay * 1000 : null);
+  // مشبوهة (فحص آلي أو علامة يدوية) ولسه الأدمن مارضيش عنها: مبتظهرش أبدًا. واللي لسه ما اتفحصتش بتستنى (لو الأدمن مفعّل ده)
+  const flagged = (p) => !!(p.mod && p.mod.f === true && p.mod.ok !== true);
+  const blocked = (p) => flagged(p) && (scanOn || p.mod.by === "manual");
+  const visible = (p) => {
+    if (wallFrom && p.n < wallFrom && !(p.vip === true && keepVip.some(([a, b]) => p.n >= a && p.n <= b))) return false;   // مؤرشفة (يوم سابق)، إلا الـ VIP لو الأرشفة كانت «من غير VIP»
+    if (blocked(p)) return false;
+    if (p.pending !== true) return true;
+    const du = dueOf(p);
+    if (du === null || Date.now() < du) return false;
+    if (scanOn && scanHold && !p.mod) return false;
+    return true;
+  };
+  const deliver = (isInit) => {
+    setPhotos(raw.filter(visible), isInit);
+    clearTimeout(dueTimer);
+    const now = Date.now(), dues = raw.map(dueOf).filter((x) => x && x > now);
+    if (dues.length) dueTimer = setTimeout(() => deliver(false), Math.min(...dues) - now + 100);   // أقرب صورة هيحين وقتها
+  };
+  if (ME) {
+    // خاصية «صورتي وسط الصور» اتقفلت لتقليل الاستهلاك: مفيش أي قراءة من هنا
+    const ov = document.createElement("div");
+    ov.style.cssText = "position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:linear-gradient(160deg,#0b1d3f,#1d4ed8);color:#fff;font-family:Cairo,Tahoma,sans-serif;padding:24px;direction:rtl;text-align:center;font-size:18px;font-weight:800";
+    ov.textContent = "الخاصية دي اتقفلت. صورتك هتظهر على الشاشة الكبيرة في دورها 🎉";
+    document.body.appendChild(ov);
+  } else if (LOCAL) {
+    // ===== وضع «من اللاب»: الصور بتتعرض من نسخة متخزّنة على الجهاز (IndexedDB) ومفيش أي قراءة صور من Firestore.
+    // أول مرة (أو لو مفيش نسخة) بيحمّل مرة واحدة ويخزّن. زرار U بيحدّث النسخة (قراءة واحدة لكل الصور)، زرار L بيرجّع للوضع المباشر.
+    const refresh = async (why) => {
+      note("⏳ بنحدّث النسخة المحلية…");
+      try {
+        const snap = await getDocs(query(collection(db, "photos"), orderBy("n")));
+        raw = snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }));
+        await saveLocal(raw); deliver(false); note("✅ اتحدّثت النسخة المحلية · " + raw.length + " صورة");
+      } catch (e) { console.error(e); note("⚠️ مقدرتش أحدّث، فضلت النسخة القديمة"); }
+    };
+    try { raw = await loadLocal(); } catch (e) { console.error(e); raw = []; }
+    if (raw.length) { deliver(true); note("💾 شغّال من النسخة المحلية · " + raw.length + " صورة · بدون قراءة من السيرفر"); }
+    else await refresh("empty");
+    addEventListener("keydown", (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === "u" || e.key === "U") refresh("manual");
+      else if (e.key === "l" || e.key === "L") { const u = new URL(location.href); u.searchParams.delete("local"); location.href = u.toString(); }
+    });
+  } else onSnapshot(query(collection(db, "photos"), orderBy("n")), (snap) => {
+    raw = snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }));
+    if (initial) {
+      deliver(true);
+      if (!snap.metadata.fromCache) initial = false;   // أول رد من السيرفر = تحميل أولي
+    } else deliver(false);
+    if (!snap.metadata.fromCache) { clearTimeout(saveT); saveT = setTimeout(() => saveLocal(raw).catch(() => {}), 20000); }   // نسخة على اللاب تتحدّث لوحدها (من غير قراءات زيادة) عشان وضع «من اللاب» يلاقي آخر حاجة
+  }, (err) => console.error(err));
+  addEventListener("keydown", (e) => {   // في الوضع المباشر: زرار L بيحوّل للوضع المحلي
+    if (!LOCAL && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === "l" || e.key === "L")) { const u = new URL(location.href); u.searchParams.set("local", "1"); location.href = u.toString(); }
+  });
+}
+</script>
+<script>
+/* السهم: بيظهر عادي وهو بيتحرك، ويختفي بعد ٥ ثواني من غير حركة */
+(() => { const r = document.documentElement; let t = 0;
+  const hide = () => r.classList.add("nocur");
+  const wake = () => { r.classList.remove("nocur"); clearTimeout(t); t = setTimeout(hide, 5000); };
+  ["mousemove", "mousedown", "wheel"].forEach((e) => addEventListener(e, wake, { passive: true }));
+  hide(); })();
+</script>
+</body>
+</html>

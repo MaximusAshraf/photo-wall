@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<!-- Sentry (Loader): بيحمّل الـSDK بس لما يحصل خطأ فعلًا، فمفيش استهلاك نت زيادة. من غير Replay ولا Tracing ولا بيانات شخصية -->
+<script>window.sentryOnLoad=function(){Sentry.init({sendDefaultPii:false,tracesSampleRate:0,replaysSessionSampleRate:0,replaysOnErrorSampleRate:0,ignoreErrors:[/ResizeObserver/,/Non-Error promise rejection/,/Load failed/,/Failed to fetch/,/NetworkError/,/The operation was aborted/,/AbortError/],beforeSend:function(e){try{if(e.request){if(e.request.url)e.request.url=String(e.request.url).split("#")[0];if(e.request.headers)delete e.request.headers.Referer}}catch(x){}return e},beforeBreadcrumb:function(b){try{if(b.data){if(b.data.from)b.data.from=String(b.data.from).split("#")[0];if(b.data.to)b.data.to=String(b.data.to).split("#")[0];if(b.data.url)b.data.url=String(b.data.url).split("#")[0]}}catch(x){}return b}})};
+if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.protocol!=="file:"){var s=document.createElement("script");s.src="https://js-de.sentry-cdn.com/c618573d28f6d62a84b8deca0725cc75.min.js";s.crossOrigin="anonymous";document.head.appendChild(s)}</script>
+
+<!-- Firebase/Google Analytics 4 + تتبع الأخطاء (ويب مفيهوش Crashlytics، فالأخطاء بتتسجل كأحداث exception) -->
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3878c8">
+<link rel="icon" type="image/png" href="favicon.png">
+<title>Together 11 - صوّر نفسك</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root { --accent:#3878c8; --accent2:#5a96dc; --navy:#1c4f94; --teal:#80c828; --yellow:#f6b81f; --ink:#1c4f94; --muted:#5d6a8c; --line:#d9e6cc; --soft:#eaf3dd; }
+  * { box-sizing:border-box; margin:0; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; color:var(--ink); background:linear-gradient(180deg,#e5effb 0%,#eef7e3 100%) fixed;
+    font-family:"Tajawal",system-ui,-apple-system,"Segoe UI",Arial,sans-serif; }
+
+  .screen { position:fixed; inset:0; display:none; align-items:center; justify-content:center; padding:60px 14px 14px; overflow-y:auto; }
+  .screen.on { display:flex; }
+  .panel { width:min(100%,440px); margin:auto; background:#fbfdf8; border-radius:30px; padding:24px 18px 18px;
+    box-shadow:0 14px 40px rgba(28,79,148,.12); text-align:center; display:grid; gap:12px; }
+
+  .logo { width:104px; height:auto; margin:-66px auto 0; padding:12px 14px; background:#fff; border-radius:28px; display:block; box-shadow:0 8px 22px rgba(28,79,148,.2); }
+  h1 { font-size:22px; font-weight:900; line-height:1.35; margin-top:4px; }
+  h1 small { display:block; font-size:13px; font-weight:500; color:var(--muted); margin-top:2px; }
+  p { color:var(--muted); line-height:1.6; font-size:15px; }
+
+  /* ---- الخطوات ---- */
+  .steps { list-style:none; display:grid; grid-template-columns:repeat(3,1fr); gap:8px; padding:0; }
+  .steps li { display:flex; flex-direction:column; align-items:center; gap:6px; background:var(--soft); border-radius:14px; padding:10px 6px; }
+  .steps b { flex:none; width:26px; height:26px; border-radius:50%; display:grid; place-items:center; color:#fff; font-weight:800; font-size:14px;
+    background:var(--accent); }
+  .steps span { font-weight:800; font-size:13.5px; line-height:1.35; }
+  .steps small { display:block; font-weight:400; color:var(--muted); font-size:11.5px; margin-top:2px; line-height:1.35; }
+
+  /* ---- رسمة الكارت ---- */
+  .mini { width:min(100%,230px); margin:0 auto; border-radius:14px; overflow:hidden; border:2px dashed #c9cde0; background:#fff;
+    transform:rotate(-2.5deg); box-shadow:0 8px 20px rgba(60,40,120,.12); }
+  .mini-top { background:var(--navy); color:#fff; font-weight:900; font-size:11px; letter-spacing:2px; padding:5px 0; direction:ltr; }
+  .mini-body { display:flex; align-items:center; gap:10px; padding:10px 12px; direction:ltr; }
+  .mini-qr { flex:none; width:50px; height:50px; border-radius:4px;
+    background:
+      conic-gradient(#1c4f94 25%, #fff 0 50%, #1c4f94 0 75%, #fff 0) 0 0/12px 12px; }
+  .mini-code { flex:1; font-family:"SF Mono",Menlo,Consolas,monospace; font-weight:800; font-size:21px; letter-spacing:3px; background:var(--soft); border-radius:8px; padding:6px 0; }
+  .mini-hint { font-size:11.5px; color:var(--muted); margin-top:5px; }
+  @media (max-height:740px) { .mini, .mini-hint { display:none; } .logo { width:84px; margin-top:-54px; padding:9px 11px; } }
+
+  /* ---- خانة الكود ---- */
+  #code-input { font:inherit; font-size:26px; font-weight:800; letter-spacing:.3em; text-align:center; text-transform:uppercase; direction:ltr;
+    width:100%; padding:11px 10px 11px 20px; border-radius:16px; border:2px solid var(--line); background:var(--soft); color:var(--ink); }
+  #code-input::placeholder { color:#c1c5d8; letter-spacing:.2em; }
+  #code-input:focus { outline:none; border-color:var(--accent); background:#fff; box-shadow:0 0 0 5px rgba(56,120,200,.15); }
+  .help { font-size:12.5px; color:var(--muted); background:var(--soft); border-radius:12px; padding:8px 12px; line-height:1.5; }
+
+  /* ---- الأزرار ---- */
+  button, .linkbtn { font:inherit; border:0; border-radius:999px; padding:13px 24px; font-size:17px; font-weight:800; cursor:pointer;
+    background:var(--soft); color:var(--ink); text-decoration:none; display:inline-block; transition:transform .1s; }
+  button:active, .linkbtn:active { transform:scale(.97); }
+  button.primary, .linkbtn.primary { background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff;
+    box-shadow:0 10px 24px rgba(56,120,200,.35); }
+  button:disabled { opacity:.5; }
+  .row { display:flex; gap:12px; align-items:center; justify-content:center; }
+  .shutter { width:78px; height:78px; padding:0; background:#fff; border:6px solid var(--navy); box-shadow:0 8px 20px rgba(56,120,200,.3); }
+  .icon { width:54px; height:54px; padding:0; font-size:22px; }
+  .err { color:#c0281a; font-size:14px; font-weight:700; }
+  .err:empty { display:none; }
+
+  /* ---- الصور ---- */
+  .frame { position:relative; width:min(100%, 46vh); margin:0 auto; aspect-ratio:1; border-radius:24px; overflow:hidden; background:#111; box-shadow:0 10px 30px rgba(30,10,80,.25); }
+  .frame video, .frame canvas, .frame img { width:100%; height:100%; object-fit:cover; display:block; }
+  video.mirror { transform:scaleX(-1); }
+
+  #done-msg { white-space:pre-line; }
+  .ok-badge { width:54px; height:54px; margin:-52px auto 0; border-radius:50%; display:grid; place-items:center; font-size:28px; color:#fff;
+    background:var(--teal); border:4px solid #fff; box-shadow:0 10px 26px rgba(128,200,40,.5); }
+
+  .spin { width:44px; height:44px; border-radius:50%; border:5px solid #1c4f9433; border-top-color:var(--navy); animation:sp 1s linear infinite; margin:auto; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+#btn-see{display:none!important}
+</style>
+</head>
+<body>
+
+<section id="s-load" class="screen on"><div class="spin"></div></section>
+
+<!-- شاشة الكود: بتظهر لو حد دخل من البوستر من غير كارت -->
+<section id="s-code" class="screen"><div class="panel">
+  <img class="logo" src="logo.png" alt="Together 11">
+  <h1>أهلاً بيك في Together 11 👋<small>الكود هو مفتاحك عشان تصوّر وتظهر على الشاشة</small></h1>
+  <ol class="steps">
+    <li><b>1</b><span>خد كارت<small>من المنظمين، فيه كود ليك</small></span></li>
+    <li><b>2</b><span>امسح الـ QR<small>أو اكتب الكود تحت</small></span></li>
+    <li><b>3</b><span>صوّر نفسك<small>وتظهر على الشاشة 🎉</small></span></li>
+  </ol>
+  <div>
+    <div class="mini"><div class="mini-top">TOGETHER 11</div><div class="mini-body"><div class="mini-qr"></div><div class="mini-code">A7K9ZT</div></div></div>
+    <div class="mini-hint">شكل الكارت</div>
+  </div>
+  <input id="code-input" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="••••••" inputmode="text">
+  <button id="btn-code" class="primary">ادخل الكود وكمّل</button>
+  <div id="err-code" class="err"></div>
+  <div class="help">معاكش كارت؟ اسأل حد من فريق التنظيم وهيديك واحد 🎟️</div>
+</div></section>
+
+<section id="s-start" class="screen"><div class="panel">
+  <img class="logo" src="logo.png" alt="Together 11">
+  <h1 id="start-title">جاهز تصوّر؟ 📸<small>صورتك هتظهر على الشاشة الكبيرة</small></h1>
+  <p>هنطلب إذنك لفتح الكاميرا. صوّر نفسك وبص كويس للكاميرا وابتسم 😄</p>
+  <input id="visitor-name" maxlength="24" autocomplete="name" placeholder="اسمك (اختياري)" style="width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1.5px solid #d3d9e6;text-align:center">
+  <button id="btn-start" class="primary">افتح الكاميرا</button>
+  <div id="err-start" class="err"></div>
+</div></section>
+
+<section id="s-cam" class="screen"><div class="panel">
+  <div class="frame"><video id="video" playsinline muted autoplay></video></div>
+  <div class="row">
+    <button id="btn-flip" class="icon" aria-label="قلب الكاميرا">🔄</button>
+    <button id="btn-shot" class="shutter" aria-label="التقاط"></button>
+    <span style="width:54px"></span>
+  </div>
+</div></section>
+
+<section id="s-review" class="screen"><div class="panel">
+  <h1>عجبتك الصورة؟</h1>
+  <div class="frame"><canvas id="canvas"></canvas></div>
+  <div class="row">
+    <button id="btn-retake">إعادة</button>
+    <button id="btn-send" class="primary">إرسال للشاشة</button>
+  </div>
+  <div id="err-send" class="err"></div>
+</div></section>
+
+<section id="s-done" class="screen"><div class="panel">
+  <div class="ok-badge">✓</div>
+  <h1 id="done-title">تم رفع صورتك ✅</h1>
+  <div class="frame"><img id="done-img" alt=""></div>
+  <p id="done-msg">صورتك وصلت الشاشة. بص عليها هتلاقيها!</p>
+  <a id="btn-see" class="primary linkbtn" href="#">شوف صورتك وسط الصور 👀</a>
+  <button id="btn-retake2" class="primary" style="display:none">صوّر تاني</button>
+  <a id="btn-find" href="find.html" style="display:none; font-size:14px; font-weight:700; color:var(--accent); text-decoration:underline">📷 لاقي صورك في معرض اليوم</a>
+</div></section>
+
+<script type="module">
+import { db } from "./db.js";
+import { SETTINGS } from "./config.js";
+import { doc, runTransaction, serverTimestamp, getDocFromServer, onSnapshot }
+  from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const TEST = params.has("test");           // ?test=1 يتجاهل منع التكرار (لما مفيش كود)
+const DONE_KEY = "together11_done";
+const URL_CODE = (params.get("c") || "").trim().toUpperCase();
+
+let codeName = "";
+let stream = null, facing = "user", dataUrl = null, code = null, codesOn = false, vip = false;
+
+function show(id) {
+  document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("on", s.id === id));
+}
+const seeLink = (n) => "wall.html?me=" + n + (params.has("emu") ? "&emu=1" : "");
+
+async function startCamera() {
+  stopCamera();
+  stream = await navigator.mediaDevices.getUserMedia({
+    video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 1280 } },
+    audio: false,
+  });
+  const v = $("video");
+  v.srcObject = stream;
+  v.classList.toggle("mirror", facing === "user");
+  await v.play();
+}
+function stopCamera() {
+  if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+}
+
+function snapshot() {
+  const v = $("video"), c = $("canvas");
+  const side = Math.min(v.videoWidth, v.videoHeight);
+  const sx = (v.videoWidth - side) / 2, sy = (v.videoHeight - side) / 2, q = SETTINGS.JPEG_QUALITY;
+  let S = Math.min(SETTINGS.THUMB_PX, side);   // من غير تكبير فوق مقاس الكاميرا الفعلي
+  const draw = () => {
+    c.width = c.height = S; const g = c.getContext("2d"); g.imageSmoothingQuality = "high";
+    if (facing === "user") { g.translate(S, 0); g.scale(-1, 1); }   // الكاميرا الأمامية: المعاينة مرآة، فبنحفظ الصورة زيها بالظبط (من غير ما تتقلب بعد التصوير)
+    g.drawImage(v, sx, sy, side, side, 0, 0, S, S); return c.toDataURL("image/jpeg", q);
+  };
+  let out = draw();
+  // لو الصورة كبيرة على حد القواعد: بنصغّر المقاس (والجودة ثابتة) بدل ما نقلّل الجودة
+  while (out.length > 235000 && S > 360) { S = Math.round(S * 0.9); out = draw(); }
+  return out;
+}
+
+async function upload(img) {
+  return runTransaction(db, async (tx) => {
+    const cref = doc(db, "meta", "counter");
+    const ctl = await tx.get(doc(db, "meta", "control"));   // لو الأدمن قفل القبول التلقائي: الصورة بتستنى موافقة
+    const cd = ctl.exists() ? ctl.data() : {};
+    const mode = cd.reviewMode || (cd.autoApprove === false ? "manual" : "instant");   // instant | delay | manual
+    const pending = mode !== "instant";
+    const delay = mode === "delay" ? Math.round(Number(cd.reviewDelaySec ?? 60)) : 0;
+    const snap = await tx.get(cref);
+    const n = (snap.exists() ? snap.data().count : 0) + 1;
+    tx.set(cref, { count: n });
+    const data = { img, n, t: serverTimestamp() };
+    const nm = ($("visitor-name").value || "").trim().slice(0, 24);
+    if (nm && !codeName) data.name = nm;
+    if (code) { data.code = code; tx.set(doc(db, "claims", code), { n }); }
+    if (code && vip) data.vip = true;
+    if (pending) data.pending = true;
+    if (pending && delay > 0) data.delay = delay;
+    tx.set(doc(db, "photos", String(n)), data);
+    return { n, pending };
+  });
+}
+
+// ---------- متابعة صورتي بعد الرفع: مستنية / هتظهر بعد ثواني / ظهرت / اتشالت ----------
+let watchOff = null, cdTimer = null, watchCtl = null;
+function watchPhoto(n, onlyPending) {
+  if (watchOff) watchOff(); clearInterval(cdTimer);
+  let sawPending = false, doc_ = null, gone = false, createdMs = 0;
+  const set = (title, msg, canSee, retake) => {
+    if (title) $("done-title").textContent = title;
+    $("done-msg").textContent = msg;
+    $("btn-see").style.display = canSee ? "" : "none";
+    $("btn-retake2").style.display = retake ? "" : "none";
+  };
+  const shown = () => set("ظهرت صورتك على الشاشة 🎉", "بص على الشاشة هتلاقي صورتك!", true, false);
+  // نفس منطق الشاشة: مشبوهة/لسه ما اتفحصتش = بتستنى مراجعة الأدمن
+  const render = () => {
+    clearInterval(cdTimer);
+    if (gone) {
+      try { localStorage.removeItem(DONE_KEY); } catch {}
+      set("الصورة اتشالت", "فريق التنظيم مارضيش بالصورة دي. تقدر تصوّر تاني.", false, true);
+      // السبب (لو الأدمن كتب واحد): بنقراه بالرقم ونتأكد إنه بعد وقت تصويرنا
+      getDocFromServer(doc(db, "rejections", String(n))).then((r) => {
+        if (!r.exists() || !gone) return;
+        const rt = r.data().t && r.data().t.toMillis ? r.data().t.toMillis() : 0;
+        if (rt && createdMs && rt < createdMs - 5000) return;   // سبب قديم لصورة تانية بنفس الرقم
+        set(null, `فريق التنظيم مارضيش بالصورة دي.\nالسبب: ${r.data().reason}\nتقدر تصوّر تاني.`, false, true);
+      }).catch(() => {});
+      return;
+    }
+    const d = doc_; if (!d) return;
+    const ctl = watchCtl || {}, scanOn = ctl.scanOn === true, scanHold = ctl.scanHold !== false;
+    const flagged = !!(d.mod && d.mod.f === true && d.mod.ok !== true) && (scanOn || d.mod.by === "manual");
+    if (flagged) { sawPending = true; return set("تم استلام صورتك ✅", "صورتك محتاجة مراجعة من فريق التنظيم وهتظهر لو اتوافق عليها.", false, false); }
+    if (d.pending !== true) { if (onlyPending && !sawPending) return; return shown(); }
+    sawPending = true;
+    if (d.delay > 0 && d.t && d.t.toMillis) {
+      const due = d.t.toMillis() + d.delay * 1000;
+      const tick = () => {
+        const left = Math.ceil((due - Date.now()) / 1000);
+        if (left <= 0) {
+          if (scanOn && scanHold && !d.mod) { clearInterval(cdTimer); return set("تم استلام صورتك ✅", "صورتك بتتفحص وبتظهر على الشاشة بعد شوية.", false, false); }
+          clearInterval(cdTimer); return shown();
+        }
+        set("تم استلام صورتك ✅", `هتظهر على الشاشة بعد ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} ⏳ (فريق التنظيم بيراجعها).`, false, false);
+      };
+      tick(); cdTimer = setInterval(tick, 1000);
+    } else set("تم استلام صورتك ✅", "صورتك هتظهر على الشاشة بعد ما فريق التنظيم يراجعها. شكرًا!", false, false);
+  };
+  const offA = onSnapshot(doc(db, "photos", String(n)), (s) => {
+    if (!s.exists()) { gone = true; doc_ = null; } else { gone = false; doc_ = s.data({ serverTimestamps: "estimate" }); if (doc_.t && doc_.t.toMillis) createdMs = doc_.t.toMillis(); }
+    render();
+  });
+  const offB = onSnapshot(doc(db, "meta", "control"), (s) => { watchCtl = s.data() || {}; render(); });
+  watchOff = () => { offA(); offB(); };
+}
+$("btn-retake2").onclick = () => { if (watchOff) watchOff(); clearInterval(cdTimer); $("btn-retake2").style.display = "none"; $("btn-see").style.display = ""; show("s-start"); };
+
+// ---------- الكود ----------
+// 'ok' = كود صالح ولسه مستخدمش | 'bad' = غلط | 'used' = اتستخدم (وبنعرض صورة صاحبه)
+async function resolveCode(c) {
+  const claim = await getDocFromServer(doc(db, "claims", c));
+  if (claim.exists()) {
+    const n = claim.data().n;
+    let img = null;
+    let wait = false;
+    let who = "";
+    try { const p = await getDocFromServer(doc(db, "photos", String(n))); if (p.exists()) { img = p.data().img; wait = p.data().pending === true; who = p.data().name || ""; } } catch {}
+    try { const cd = await getDocFromServer(doc(db, "codes", c)); if (cd.exists() && cd.data().name) who = cd.data().name; } catch {}
+    if (img) {
+      $("done-img").src = img;
+      $("done-title").textContent = who ? "دي صورتك يا " + who + " ✅" : "دي صورتك ✅";
+      $("done-msg").textContent = wait ? "الكود ده اتستخدم قبل كده. صورتك لسه في انتظار مراجعة فريق التنظيم وهتظهر بعد الموافقة." : "الكود ده اتستخدم قبل كده. دي صورتك على الشاشة!";
+      $("btn-see").href = seeLink(n);
+      $("btn-see").style.display = wait ? "none" : "";
+      watchPhoto(n, true);
+      show("s-done");
+    } else {
+      $("err-code").textContent = "الكود ده اتستخدم قبل كده.";
+      show("s-code");
+    }
+    return "used";
+  }
+  const ok = await getDocFromServer(doc(db, "codes", c));
+  vip = ok.exists() && ok.data().vip === true;
+  codeName = ok.exists() ? String(ok.data().name || "") : "";
+  return ok.exists() ? "ok" : "bad";
+}
+
+async function acceptCode(c) {
+  $("err-code").textContent = "";
+  try {
+    const r = await resolveCode(c);
+    if (r === "ok") {
+      code = c;
+      const nm = codeName.replace(/[&<>"]/g, "");
+      if (codeName) $("visitor-name").style.display = "none";
+      if (vip) $("start-title").innerHTML = (nm ? "أهلاً بيك يا " + nm + "، VIP" : "أهلاً بيك يا VIP") + "<small>صورتك هتظهر في نص الشاشة الكبيرة بإطار ذهبي</small>";
+      else if (nm) $("start-title").innerHTML = "أهلاً بيك يا " + nm + " 👋<small>دي دعوتك. صورتك هتظهر على الشاشة الكبيرة</small>";
+      show("s-start");
+    }
+    else if (r === "bad") { $("err-code").textContent = "الكود غلط. راجع الكارت وجرب تاني."; show("s-code"); }
+  } catch (e) {
+    console.error(e);
+    $("err-code").textContent = "مشكلة في الاتصال، جرب تاني.";
+    show("s-code");
+  }
+}
+
+$("btn-code").onclick = () => {
+  const c = $("code-input").value.trim().toUpperCase();
+  if (c.length < 4) { $("err-code").textContent = "اكتب الكود كامل."; return; }
+  acceptCode(c);
+};
+$("code-input").onkeydown = (e) => { if (e.key === "Enter") $("btn-code").click(); };
+
+// ---------- التصوير ----------
+$("btn-start").onclick = async () => {
+  $("err-start").textContent = "";
+  try {
+    await startCamera();
+    show("s-cam");
+  } catch (e) {
+    $("err-start").textContent = "مقدرتش أفتح الكاميرا. اسمح للمتصفح بالوصول للكاميرا وجرب تاني.";
+  }
+};
+$("btn-flip").onclick = async () => {
+  facing = facing === "user" ? "environment" : "user";
+  try { await startCamera(); } catch { facing = facing === "user" ? "environment" : "user"; }
+};
+$("btn-shot").onclick = () => {
+  dataUrl = snapshot();
+  stopCamera();
+  $("err-send").textContent = "";
+  show("s-review");
+};
+$("btn-retake").onclick = async () => {
+  try { await startCamera(); show("s-cam"); } catch { show("s-start"); }
+};
+$("btn-send").onclick = async () => {
+  const b = $("btn-send");
+  b.disabled = true; b.textContent = "بيتبعت...";
+  try {
+    const { n, pending } = await upload(dataUrl);
+    if (!TEST) { try { localStorage.setItem(DONE_KEY, JSON.stringify({ n, img: dataUrl })); } catch {} }
+    $("done-img").src = dataUrl;
+    $("btn-see").href = seeLink(n);
+    $("btn-see").style.display = "";
+    if (pending) {
+      $("btn-see").style.display = "none";
+      watchPhoto(n);
+    } else if (code && vip) { $("done-title").textContent = "تم رفع صورتك يا VIP"; $("done-msg").textContent = "صورتك دخلت الشاشة بدخول مميز وهتفضل في نص الصورة الكبيرة بإطار ذهبي!"; }
+    show("s-done");
+  } catch (e) {
+    console.error(e);
+    if (code && e.code === "permission-denied") {
+      $("err-send").textContent = "مقدرتش أرفع الصورة. الكود ممكن يكون اتستخدم من حد تاني.";
+    } else {
+      $("err-send").textContent = "حصلت مشكلة في الإرسال، جرب تاني.";
+    }
+  } finally { b.disabled = false; b.textContent = "إرسال للشاشة"; }
+};
+
+// ---------- نقطة البداية ----------
+async function boot() {
+  try {
+    const c = await getDocFromServer(doc(db, "meta", "control"));
+    codesOn = c.exists() && c.data().codesRequired === true;
+    if (c.exists() && c.data().galleryOn === true) $("btn-find").style.display = "";
+  } catch {}
+
+  // الكود جاي في اللينك (من QR الكارت): ندخل على طول
+  if (URL_CODE) {
+    try { history.replaceState(null, "", location.pathname + (params.has("emu") ? "?emu=1" : "")); } catch {}
+    return acceptCode(URL_CODE);
+  }
+  // الإلزام شغال ومفيش كود: اطلب الكود
+  if (codesOn) return show("s-code");
+
+  // من غير أكواد: جهاز واحد = صورة واحدة، ولو الأدمن مسح صورته يقدر يصوّر تاني
+  if (!TEST) {
+    let prev = null;
+    try { prev = JSON.parse(localStorage.getItem(DONE_KEY)); } catch {}
+    if (prev && prev.n && prev.img) {
+      $("done-img").src = prev.img;
+      $("btn-see").href = seeLink(prev.n);
+      $("done-msg").textContent = "إنت صورت بالفعل. بص على الشاشة هتلاقي صورتك!";
+      show("s-done");
+      watchPhoto(prev.n, true);
+      getDocFromServer(doc(db, "photos", String(prev.n))).then((s) => {
+        if (!s.exists() || s.data().img !== prev.img) {   // اتمسحت أو الرقم اتاخد لواحد تاني
+          try { localStorage.removeItem(DONE_KEY); } catch {}
+          show("s-start");
+        }
+      }).catch(() => {});
+      return;
+    }
+    try { localStorage.removeItem(DONE_KEY); } catch {}
+  }
+  show("s-start");
+}
+boot();
+</script>
+</body>
+</html>

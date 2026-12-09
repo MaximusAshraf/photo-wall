@@ -1,0 +1,827 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="favicon.png">
+<title>Together 11 - كروت الأكواد</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;800;900&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4 portrait; margin: 10mm; }
+  * { box-sizing:border-box; margin:0; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  html,body { background:#e9eaef; font-family:"Tajawal",system-ui,-apple-system,"Segoe UI",Arial,sans-serif; color:#14151a; }
+
+  /* ---- شريط التحكم (مش بيتطبع) ---- */
+  .toolbar { position:sticky; top:0; z-index:10; background:#10265a; color:#fff; padding:10px 16px; display:grid; gap:10px; }
+  .tb-row { display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  .toolbar button { font:inherit; font-weight:800; font-size:14px; padding:8px 14px; border:0; border-radius:10px; background:#25407a; color:#fff; cursor:pointer; }
+  .toolbar button.primary { background:#157a8f; font-size:15px; padding:10px 18px; }
+  .toolbar button.on { background:#fff; color:#14151a; }
+  .toolbar label { display:flex; gap:6px; align-items:center; font-size:13px; opacity:.92; }
+  .toolbar input[type=number] { width:58px; }
+  .toolbar input[type=text] { width:200px; }
+  .toolbar input { font:inherit; padding:6px 8px; border-radius:8px; border:1px solid #3a3d4a; background:#1f212a; color:#fff; }
+  .toolbar input[type=color] { padding:0; width:36px; height:30px; border:0; background:none; }
+  .toolbar input[type=checkbox] { width:16px; height:16px; }
+  .sep { width:1px; height:24px; background:#3a3d4a; }
+  #info { opacity:.8; font-size:13px; }
+  #banner { background:#fff3cd; color:#664d03; padding:8px 16px; font-size:14px; text-align:center; }
+  #msg { padding:40px 16px; text-align:center; font-size:18px; }
+
+  /* ---- الصفحة والكروت ---- */
+  .page { width:190mm; height:277mm; margin:14px auto; background:#fff; display:grid;
+    grid-template-columns:repeat(var(--cols), 1fr); grid-template-rows:repeat(var(--rows), 1fr);
+    box-shadow:0 4px 24px rgba(0,0,0,.18); break-after:page; page-break-after:always; overflow:hidden; }
+  .page:last-child { break-after:auto; page-break-after:auto; }
+
+  .card.vip::after { content:""; position:absolute; inset:0; border:1.5cqh solid #e2b53a; pointer-events:none; }   /* الإطار جوه الكارت عشان وحدات cqh تتحسب صح */
+  .card.vip .brand { background:linear-gradient(90deg,#b8860b,#f3d36b 50%,#b8860b); color:#3a2800; }
+  .card.vip .code { background:#fbefc2; }
+  .card.vip .t1 { color:#7a5600; }
+  .card { container-type:size; position:relative; overflow:hidden; background:#fff; border:0.25mm dashed #9aa0ae; }
+  .nocut .card { border-color:transparent; }
+
+  .brand { position:absolute; top:0; left:0; right:0; height:9cqh; display:flex; align-items:center; justify-content:center;
+    direction:ltr; line-height:1; padding:2cqh 0 0 .8cqh;   /* تعويض نزول الخط + مسافة الحروف الأخيرة عشان يبقى في النص بالظبط */
+    background:var(--accent); color:#fff; font-weight:900; font-size:min(5cqh, 4.2cqw); letter-spacing:.8cqh; white-space:nowrap; }
+  .body { position:absolute; inset:9cqh 0 0 0; display:flex; flex-direction:row; align-items:center; gap:4cqw; padding:0 5cqw; }
+  .qr { flex:none; width:66cqh; height:66cqh; display:block; image-rendering:pixelated; }
+  .txt { flex:1; min-width:0; text-align:center; display:flex; flex-direction:column; align-items:center; }
+  .t1 { font-weight:900; font-size:min(8.4cqh, 5.2cqw); line-height:1.3; }
+  .t2 { font-size:min(5.2cqh, 3.6cqw); color:#555a66; margin-top:1.4cqh; line-height:1.4; }
+  .lbl { font-size:min(5cqh, 3.4cqw); color:#6b7280; margin-top:3cqh; }
+  .code { direction:ltr; font-family:"SF Mono",Menlo,Consolas,monospace; font-weight:800; background:#f6f0df; border-radius:1.2cqh;
+    font-size:min(13cqh, calc((100cqw - 66cqh - 17cqw) / 6.6)); letter-spacing:.14em; padding:.7cqh .8cqh .7cqh 1.4cqh; margin-top:.8cqh; white-space:nowrap; }
+  .code.nmx { direction:rtl; font-family:inherit; letter-spacing:0; max-width:100%; overflow:hidden; text-overflow:ellipsis; padding:.7cqh 1.4cqh; box-sizing:border-box; }
+  .url { direction:ltr; font-size:min(4.4cqh, 3cqw); color:#6b7280; margin-top:2cqh; }
+
+  /* كارت أطول من عرضه: QR فوق والكود تحته */
+  @container (max-aspect-ratio: 14/10) {
+    .body { flex-direction:column; justify-content:center; gap:2.2cqh; padding:1.5cqh 4cqw 2.5cqh; }
+    .qr { width:min(52cqw, 38cqh); height:min(52cqw, 38cqh); }
+    .txt { flex:none; width:100%; }
+    .t1 { font-size:min(6.4cqh, 8cqw); }
+    .t2 { font-size:min(4.2cqh, 5.2cqw); margin-top:.8cqh; }
+    .lbl { margin-top:1.2cqh; font-size:min(4.4cqh, 5cqw); }
+    .code { font-size:min(10.5cqh, 14.5cqw); }
+    .url { margin-top:1cqh; font-size:min(3.6cqh, 4.4cqw); }
+  }
+  /* كروت صغيرة: نشيل التفاصيل الزيادة */
+  @container (max-height: 62mm) and (max-aspect-ratio: 14/10) { .t2 { display:none; } }
+  @container (max-height: 50mm) and (max-aspect-ratio: 14/10) {
+    .t1, .url { display:none; } .lbl { margin-top:0; }
+    .qr { width:min(64cqw, 52cqh); height:min(64cqw, 52cqh); }
+  }
+  @container (max-height: 36mm) { .t2, .url { display:none; } }
+
+
+  /* ---- وضع المشاركة ---- */
+  body[data-mode="share"] .pm, body[data-mode="share"] #banner, body[data-mode="share"] #msg, body[data-mode="share"] #pages { display:none !important; }
+  body[data-mode="print"] .sm, body[data-mode="print"] #share { display:none !important; }
+  .modes button.on { background:#fff; color:#14151a; }
+  .chips button { padding:6px 12px; }
+  .chips b { opacity:.7; margin-inline-start:6px; }
+  .toolbar input[type=search] { flex:1; min-width:200px; width:auto; }
+  #msgbox { display:flex; gap:8px; align-items:center; font-size:13px; }
+  #msgbox[hidden] { display:none; }
+  #msgbox input { flex:1; width:auto; }
+  #toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#14151a; color:#fff; padding:10px 18px; border-radius:12px; font-weight:700; opacity:0; transition:opacity .2s; pointer-events:none; z-index:50; }
+  #toast.on { opacity:1; }
+  #sempty { padding:40px 16px; text-align:center; font-size:18px; }
+  .grid { display:grid; grid-template-columns:repeat(5,1fr); gap:12px; padding:14px; max-width:2000px; margin:0 auto; }
+  @media (max-width:1500px) { .grid { grid-template-columns:repeat(4,1fr); } }
+  @media (max-width:1000px) { .grid { grid-template-columns:repeat(3,1fr); } }
+  @media (max-width:720px)  { .grid { grid-template-columns:repeat(2,1fr); gap:8px; padding:8px; } }
+  @media (max-width:420px)  { .grid { grid-template-columns:1fr; } }
+  /* ---- عرض الجدول ---- */
+  .grid.tbl { display:grid; grid-template-columns:1fr; row-gap:0; align-content:start; padding:8px 14px 20px; max-width:2200px; margin:0 auto; }
+  .grid.tbl.g2 { grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:16px; row-gap:0; }
+  .grid.tbl.g2 .thd2 { display:contents; }
+  .grid.tbl.list { max-width:1500px; }
+  .grid.tbl.list .trow { grid-template-columns:150px minmax(180px,1.3fr) 215px 110px auto; }
+  @media (max-width:1150px) { .grid.tbl.g2 { grid-template-columns:1fr; } .grid.tbl .thd2 { display:none; } }
+  /* كل سطر بلون: تظليل بالتبادل + شريط ملوّن بحالة التيكت + تحديد بالضغط */
+  .trow.item.z0 { background:#fff; } .trow.item.z1 { background:#e8f0fb; }
+  .trow.item { --sc:#cfd5e3; cursor:default; border-bottom:0; padding:3px 10px 3px 16px; box-shadow:inset -6px 0 0 var(--sc), inset 0 -1px 0 #dfe3ec; }   /* الشريط الملوّن inset (من غير border) عشان مفيش حرف مائل، والمسافة أول الصف = آخره */
+  .trow.item.s-used { --sc:#22c55e; } .trow.item.s-named { --sc:#f59e0b; } .trow.item.s-wait { --sc:#3b82f6; } .trow.item.s-free { --sc:#cfd5e3; }
+  .trow.item:hover { background:#dbeafe; }
+  .trow.item.sel { background:#fff1a8 !important; box-shadow:inset -6px 0 0 var(--sc), inset 0 0 0 2px #f59e0b; }
+  .trow { display:grid; grid-template-columns:200px minmax(100px,1fr) 185px auto; gap:10px; align-items:center; padding:5px 10px; background:#fff; color:#14151a; border-bottom:1px solid #e5e7ee; }
+  .trow.thead { position:sticky; top:0; z-index:5; background:#1f212a; color:#cbd0dc; font-size:12.5px; font-weight:700; padding:7px 10px 7px 16px; border-radius:10px 10px 0 0; }
+  .trow.item:hover { background:#f4f8ff; }
+  .trow .nm { text-align:right; padding:5px 9px; }
+  .trow .sv { padding:5px 10px; }
+  .trow .acts { grid-template-columns:auto auto auto auto; }
+  .trow .acts button { padding:5px 9px; }
+  .nmcell { display:flex; align-items:center; gap:8px; min-width:0; }
+  .nmt { flex:1; min-width:0; font-weight:700; font-size:14px; line-height:1.25; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .nmt.none { color:#9aa0ae; font-weight:500; }
+  .ed { border:1px solid #cfd3de; background:#fff; border-radius:8px; padding:4px 8px; cursor:pointer; font-size:14px; flex:none; }
+  .ed:hover { background:#fff7d6; border-color:#f59e0b; }
+  #edM { position:fixed; inset:0; z-index:200; background:rgba(8,12,24,.6); display:grid; place-items:center; padding:16px; }
+  .edb { background:#fff; color:#14151a; border-radius:16px; padding:18px; width:min(420px,100%); display:grid; gap:12px; box-shadow:0 20px 60px rgba(0,0,0,.4); }
+  .edb h3 { font-size:18px; } .edc { font:600 12.5px 'SF Mono',Menlo,monospace; color:#6b7280; direction:ltr; text-align:left; }
+  .edb label { display:grid; gap:4px; font-size:13px; font-weight:700; color:#374151; }
+  .edb select { font:inherit; font-size:15px; padding:9px 11px; border-radius:10px; border:1px solid #cfd3de; background:#fff; }
+  .edb input { font:inherit; font-size:15px; padding:9px 11px; border-radius:10px; border:1px solid #cfd3de; }
+  .ede { color:#dc2626; font-size:13px; min-height:16px; }
+  .edr { display:flex; gap:8px; } .edr button { flex:1; padding:10px; border-radius:10px; border:1px solid #cfd3de; background:#fff; font:inherit; font-weight:800; cursor:pointer; }
+  .edb .edd { border:1px solid #fca5a5; background:#fff5f5; color:#b91c1c; border-radius:10px; padding:9px; font:inherit; font-weight:800; cursor:pointer; } .edb .edd:hover { background:#fee2e2; }
+  .edr .edp { background:#1f9d62; color:#fff; border-color:#1f9d62; } .edr button:disabled { opacity:.6; }
+  /* صفوف أرفع: حاجات أصغر وسطر واحد للحالة+النوع */
+  .trow.item .bd { font-size:12px; padding:2px 7px; } .trow.item .tg { font-size:10.5px; padding:1px 5px; }
+  .trow.item .th { width:24px; height:24px; } .trow.item .stc small { font-size:10.5px; }
+  .trow.item .nmt { font-size:13.5px; } .trow.item .ed { padding:2px 6px; font-size:12.5px; }
+  .trow.item .cd { font-size:12px; line-height:1.15; } .trow.item .cd small.phn { font-size:11.5px; margin-top:0; }
+  .trow.item .acts { gap:4px; } .trow.item .acts button { padding:3px 7px; font-size:12px; }
+  .grid.tbl.list .trow { grid-template-columns:150px minmax(180px,1.3fr) 215px 110px auto; }
+
+  /* ---- صفحتين منفصلتين: /tickets جدول التذاكر (بحث وتعديل ومشاركة) و /cards شاشة الكروت (تصميم وطباعة) ---- */
+  body[data-page="tickets"] #mm, body[data-page="tickets"] #go-tickets, body[data-page="tickets"] .toolbar label, body[data-page="tickets"] #reset, body[data-page="tickets"] #v-table, body[data-page="tickets"] #v-cards, body[data-page="tickets"] .toolbar .sep { display:none !important; }
+  body:not([data-page="tickets"]) #vip-box, body:not([data-page="tickets"]) #go-cards, body:not([data-page="tickets"]) #v-table, body:not([data-page="tickets"]) #v-cards, body:not([data-page="tickets"]) #tl-box { display:none !important; }
+  .toolbar #go-tickets, .toolbar #go-cards { background:#1b3f8f; }
+  #chips { overflow-x:auto; flex-wrap:nowrap !important; padding-bottom:2px; max-width:100%; }
+  #chips button { flex:none; }
+  @media (max-width:700px) {
+    .toolbar { padding:8px 10px; gap:8px; }
+    .toolbar .tb-row { gap:6px; }
+    .toolbar #q { flex:1 1 100%; min-width:0; }
+    #tl-box { display:none !important; }
+    .grid.tbl { padding:6px 8px 24px; }
+    .trow.item { grid-template-columns:auto 1fr; grid-template-areas:"s n" "c c" "a a"; gap:6px 10px; padding:8px 10px 8px 16px; margin-bottom:6px; border-radius:12px; box-shadow:inset -6px 0 0 var(--sc), 0 1px 3px rgba(0,0,0,.12); }
+    .trow.item .stc { grid-area:s; } .trow.item .nmcell { grid-area:n; } .trow.item .acts { grid-area:a; grid-template-columns:1fr auto auto auto; }
+    .trow.item .cd { grid-area:c; display:flex !important; flex-wrap:wrap; align-items:center; gap:2px 12px; font-size:12.5px; white-space:normal; word-break:break-all; }
+    .trow.item .cd small.phn { display:inline-block; margin:0; font-size:13px; }
+    .trow.item .nmt { font-size:15px; } .trow.item .acts button { padding:8px 10px; font-size:14px; } .trow.item .ed { padding:5px 9px; font-size:15px; }
+    .trow.item .bd { font-size:12.5px; padding:3px 9px; } .trow.item .tg { font-size:11px; padding:2px 6px; }
+  }
+  #phbar { display:none; padding:10px 14px 0; max-width:2200px; margin:0 auto; }
+  #phbar .pg { background:#fff7d6; border:1px solid #f59e0b; border-radius:12px; padding:10px 12px; margin-bottom:8px; display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; justify-content:space-between; color:#14151a; }
+  #phbar .pgt { font-size:14px; } #phbar .pgb { display:flex; gap:8px; flex-wrap:wrap; }
+  #phbar button { font:inherit; font-weight:800; font-size:13.5px; padding:8px 12px; border-radius:10px; border:1px solid #1f9d62; background:#1f9d62; color:#fff; cursor:pointer; }
+  #phbar button[data-pa="copy"], #phbar button[data-pa="pdf"] { background:#fff; color:#14151a; border-color:#cfd3de; } #phbar select { font:inherit; font-size:13px; padding:7px 8px; border-radius:10px; border:1px solid #cfd3de; background:#fff; color:#14151a; }
+  #phbar button:disabled { opacity:.5; cursor:default; }
+  .stc { display:flex; align-items:center; flex-wrap:nowrap; gap:4px; min-width:0; }
+  .stc small { color:#6b7280; font-size:11.5px; }
+  .th { width:30px; height:30px; border-radius:50%; object-fit:cover; flex:none; border:1px solid #d7dbe6; }
+  .bd { font-size:12.5px; font-weight:800; padding:3px 9px; border-radius:99px; white-space:nowrap; }
+  .bd.used { background:#dcfce7; color:#166534; } .bd.named { background:#fef3c7; color:#92400e; } .bd.free { background:#eef0f5; color:#5b6272; } .bd.wait { background:#dbeafe; color:#1d4ed8; }
+  .cd { font:600 12.5px/1.2 'SF Mono',Menlo,Consolas,monospace; color:#374151; direction:ltr; text-align:left; white-space:nowrap; }
+  .cdc { user-select:text; -webkit-user-select:text; cursor:text; }
+  .phn i { font-style:normal; user-select:none; -webkit-user-select:none; }
+  .cd small.phn { display:block; font:600 12px/1.3 'SF Mono',Menlo,monospace; color:#0f766e; margin-top:2px; }
+  .tys { display:flex; gap:3px; flex-wrap:nowrap; flex:none; }
+  .tg { font-size:11.5px; font-weight:800; padding:2px 7px; border-radius:7px; background:#f1f3f8; color:#4b5563; white-space:nowrap; }
+  .tg.vips { background:#e5e7eb; color:#374151; border:1px solid #9ca3af; }
+  .card.vip.silver::after { border-color:#aab2bf; } .card.vip.silver .brand { background:linear-gradient(90deg,#6b7280,#e5e7eb 50%,#6b7280); color:#1f2937; } .card.vip.silver .code { background:#eceff3; } .card.vip.silver .t1 { color:#475569; }
+  .tg.vip { background:#fde68a; color:#78350f; } .tg.bk { background:#e0e7ff; color:#3730a3; }
+  @media (max-width:900px) { .trow, .grid.tbl.list .trow { grid-template-columns:110px 1fr auto; } .trow .cd, .trow.thead>div:nth-child(3) { display:none; } .grid.tbl.list .tys, .grid.tbl.list .trow.thead>div:nth-child(4) { display:none; } }
+  .item { display:grid; gap:6px; min-width:0; }
+  .acts { display:grid; grid-template-columns:1fr auto auto auto; gap:6px; }
+  .acts button { padding:6px 9px; background:#fff; color:#14151a; border:1px solid #cfd3de; font-size:13px; }
+  .acts button.p { background:#157a8f; color:#fff; border-color:#157a8f; }
+  .nm { font:inherit; font-size:13.5px; padding:6px 10px; border-radius:10px; border:1px solid #cfd3de; background:#fff; text-align:center; width:100%; }
+  .nm.saved { outline:2px solid #2e9e6b; }
+  .nmrow { display:flex; gap:6px; }
+  .nmrow .nm { flex:1; min-width:0; }
+  .sv { padding:6px 14px; background:#e4e6eb; color:#9aa0ae; border:1px solid #cfd3de; font-size:13px; }
+  .sv:not(:disabled) { background:#1f9d62; color:#fff; border-color:#1f9d62; }
+  .nm.dirty { border-color:#1f9d62; box-shadow:0 0 0 2px rgba(31,157,98,.25); }
+
+  .item .card { aspect-ratio:1.7/1; border-radius:10px; box-shadow:0 2px 10px rgba(0,0,0,.12); }
+  .rbadge { position:absolute; z-index:2; top:56%; left:27%; transform:translate(-50%,-50%) rotate(-9deg); pointer-events:none;
+    border:1.1cqh solid #1f9d62; color:#1f9d62; background:rgba(255,255,255,.55); font-weight:900; font-size:min(14cqh, 8cqw); line-height:1.1;
+    padding:.8cqh 3.4cqw; border-radius:2cqh; letter-spacing:.02em; opacity:.92; box-shadow:inset 0 0 0 .5cqh rgba(31,157,98,.35); }
+  /* التيكت المستخدم: رمادي + صورة صاحبه مكان الـ QR */
+  .card.used { background:#eceef2; }
+  .card.used .brand { background:#8a8f9c; color:#fff; }
+  .card.used.vip::after { border-color:#b9bcc5; }
+  .card.used .code { background:#dfe2e8; color:#9aa0ae; text-decoration:line-through; }
+  .card.used .t1 { color:#4b5160; }
+  .ph { flex:none; width:66cqh; height:66cqh; border-radius:50%; object-fit:cover; border:1cqh solid #fff; box-shadow:0 0 0 .4cqh #c9ced8; }
+  .stamp { margin-top:2cqh; border:.8cqh solid #c0281a; color:#c0281a; font-weight:900; border-radius:1.6cqh; padding:.6cqh 3cqw; font-size:min(7cqh, 4.4cqw); transform:rotate(-4deg); }
+
+  @media print {
+    html,body { background:#fff; }
+    .toolbar, #banner, #msg, #share, #toast { display:none !important; }
+    .page { margin:0; box-shadow:none; }
+  }
+</style>
+<script src="links.js"></script>
+</head>
+<body data-mode="print" data-page="cards">
+<script>if (/\/tickets\/?$/.test(location.pathname) || new URLSearchParams(location.search).get("page") === "tickets") document.body.dataset.page = "tickets";</script>
+
+<div class="toolbar">
+  <div class="tb-row">
+    <span class="modes tb-row" id="mm" style="gap:6px"><button id="m-share">🎟️ مشاركة</button><button id="m-print">🖨️ طباعة</button></span>
+    <button id="go-tickets" type="button">📋 جدول التذاكر</button><button id="go-cards" type="button">🎟️ شاشة الكروت</button>
+    <span class="sep"></span>
+    <button class="primary pm" onclick="window.print()">🖨️ طباعة / حفظ PDF</button>
+    <span class="sep pm"></span>
+    <span class="pm" style="font-size:13px; opacity:.8">شكل الصفحة:</span>
+    <span id="presets" class="tb-row pm" style="gap:6px"></span>
+    <label class="pm">أعمدة <input id="cols" type="number" min="1" max="6" value="3"></label>
+    <label class="pm">صفوف <input id="rows" type="number" min="1" max="12" value="5"></label>
+    <span id="info" class="pm"></span>
+    <span id="chips" class="chips tb-row sm" style="gap:6px"></span>
+    <span id="sinfo" class="sm" style="opacity:.8;font-size:13px"></span>
+    <button id="ph-refresh" type="button" title="بيحدّث الصور والتيكتات المستخدمة من السيرفر (بيقرا كل الصور مرة واحدة)" style="margin-inline-start:8px">🔄 حدّث المستخدم</button> <span id="ph-stamp" class="sm" style="opacity:.7;font-size:12px"></span>
+  </div>
+  <div class="tb-row">
+    <label>العنوان <input id="title" type="text" value="صوّر نفسك وخلي صورتك على الشاشة 📸"></label>
+    <label>سطر تحته <input id="sub" type="text" value="امسح الـ QR بكاميرا موبايلك"></label>
+    <label>الاسم <input id="brand" type="text" value="TOGETHER 11" style="width:120px"></label>
+    <label>اللون <input id="accent" type="color" value="#12306b"></label>
+    <label class="pm"><input id="cut" type="checkbox" checked> خطوط القص</label>
+    <span class="sep pm"></span>
+    <label class="pm">النوع <select id="kind" style="font:inherit;padding:6px 8px;border-radius:8px;background:#1f212a;color:#fff;border:1px solid #3a3d4a"><option value="all">الكل</option><option value="normal">العادي فقط</option><option value="vip">VIP فقط</option></select></label>
+    <label>عنوان VIP <input id="titleVip" type="text" value="كارت VIP — صورتك في قلب الشاشة" style="width:230px"></label>
+    <label class="pm" id="lb-sample"><input id="sample" type="checkbox"> معاينة بأكواد تجريبية</label>
+    <label class="pm" id="lb-only"><input id="only" type="checkbox"> غير المستخدمة فقط</label>
+    <label class="pm" id="lb-noname"><input id="noname" type="checkbox"> من غير اسم بس</label>
+    <label class="pm" id="lb-made">اتعملت <select id="made" style="font:inherit;padding:6px 8px;border-radius:8px;background:#1f212a;color:#fff;border:1px solid #3a3d4a"><option value="">أي يوم</option><option value="-1">امبارح</option><option value="0">النهارده</option><option value="-2">من يومين</option></select></label>
+    <button id="reset">رجوع للافتراضي</button>
+  </div>
+  <div class="tb-row sm">
+    <input id="q" type="search" placeholder="🔍 ابحث بالاسم أو الكود أو رقم الموبايل...">
+    <span class="modes tb-row" style="gap:6px"><button id="v-table">📋 جدول</button><button id="v-cards">🎟️ كروت</button></span>
+    <span class="modes tb-row" id="tl-box" style="gap:6px"><button id="t-list" title="صف واحد في كل سطر (الشكل القديم)">☰ صف واحد</button><button id="t-grid" title="عمودين جنب بعض">▦ عمودين</button></span>
+    <button id="msgbtn">✉️ نص الرسالة</button>
+    <span class="tb-row" id="vip-box" style="gap:6px"><button data-vip="html" title="ملف HTML خفيف بكل تذاكر الـ VIP المتاحة (اسم + لينك)">⭐ VIP: HTML</button><button data-vip="pdf" title="PDF خفيف (طباعة) بكل تذاكر الـ VIP">⭐ VIP: PDF</button><button data-vip="htmlsend" title="ابعت ملف الـ VIP">⭐ VIP: ابعت</button></span>
+  </div>
+  <div id="msgbox" class="sm" hidden><span>الرسالة ({name} للاسم، {link} للرابط):</span><input id="invmsg" type="text"></div>
+</div>
+<div id="banner" style="display:none">ده وضع المعاينة: الأكواد دي تجريبية ومش هتشتغل. اتحكم في الشكل وبعدين اطبع من الأكواد الحقيقية.</div>
+<div id="msg">جاري التحميل...</div>
+<div id="pages"></div>
+<div id="share"><div id="phbar"></div><div id="sempty">جاري التحميل...</div><div id="grid" class="grid"></div><div id="sentinel" style="height:40px;text-align:center;opacity:.6;padding:10px" hidden>…</div></div>
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const EMU = params.has("emu");
+const DEFAULTS = { cols: 3, rows: 5, title: "صوّر نفسك وخلي صورتك على الشاشة 📸", sub: "امسح الـ QR بكاميرا موبايلك",
+  brand: "TOGETHER 11", accent: "#12306b", cut: true, titleVip: "كارت VIP — صورتك في قلب الشاشة" };
+const PRESETS = [[2, 4], [2, 5], [3, 5], [3, 6], [3, 7], [4, 6], [4, 8]];
+
+let pw = null; try { pw = sessionStorage.getItem("t11pw"); } catch {}
+// من غير تسجيل دخول: بنوديك لصفحة الدخول الأول، وبعد الدخول بترجع لنفس المكان اللي كنت بتفتحه (إلا المعاينة التجريبية)
+if (!pw && !new URLSearchParams(location.search).has("sample") && location.protocol !== "file:") { location.replace("admin.html?next=" + encodeURIComponent(location.pathname + location.search + location.hash)); }
+let cfg = { ...DEFAULTS };
+try { Object.assign(cfg, JSON.parse(localStorage.getItem("t11cards2") || "{}")); } catch {}
+cfg.titleVip = String(cfg.titleVip || DEFAULTS.titleVip).replace(/👑\s*/g, "");
+
+let realCodes = [], usedSet = new Set(), vipSet = new Set(), realVip = new Set(), realSilver = new Set(), realLoaded = false;
+let tl = (() => { try { return localStorage.getItem('t11cardsTL') || 'grid'; } catch { return 'grid'; } })(), selC = null, realBk = new Set(), codeDay = new Map(), codePh = new Map(), view = (/\/tickets\/?$/.test(location.pathname) || new URLSearchParams(location.search).get('page') === 'tickets') ? 'table' : 'cards', codeNames = new Map(), photoByCode = new Map(), loaded = { c: false, p: false }, FB = null;
+
+// ---------- QR (بنخزنه عشان متتعملش من جديد مع كل تعديل) ----------
+const qrCache = new Map();
+function qrData(text) {
+  if (!qrCache.has(text)) {
+    const tmp = document.createElement("div");
+    new QRCode(tmp, { text, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
+    const cv = tmp.querySelector("canvas");
+    qrCache.set(text, cv ? cv.toDataURL() : tmp.querySelector("img").src);
+  }
+  return qrCache.get(text);
+}
+
+const nameBox = (nm) => nm ? `<div class="code nmx" style="font-size:min(11cqh, calc((100cqw - 66cqh - 17cqw) / ${Math.max(5, nm.length * 0.62).toFixed(1)}))">${esc(nm)}</div>` : "";   // اسم صاحب تذكرة الحجز بدل الكود (بيصغر حسب الطول ومبيخرجش برا الكارت)
+const codeSt = (c) => c.length > 6 ? ` style="font-size:min(13cqh, calc((100cqw - 66cqh - 17cqw) / ${(c.length * 1.1).toFixed(1)}))"` : "";   // الأكواد الطويلة (كود الحجز) بتصغر عشان تدخل في الكارت
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const sampleCodes = (n) => {
+  const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  return Array.from({ length: n }, () => Array.from({ length: 6 }, () => A[Math.floor(rnd() * 32)]).join(""));
+};
+
+// تاريخ إنشاء كل تذكرة: بيتقرا مرة واحدة لكل كود (get) لما تختار «اتعملت»
+const codeT = new Map(); let madeBusy = false;
+async function loadMadeTimes(list) {
+  if (madeBusy || !FB) return; madeBusy = true;
+  try {
+    for (let i = 0; i < list.length; i += 40) {
+      await Promise.all(list.slice(i, i + 40).map((c) => FB.getDoc(FB.doc(FB.db, "codes", c)).then((d) => { const t = d.exists() && d.data().t; codeT.set(c, t && t.toMillis ? t.toMillis() : 0); }).catch(() => codeT.set(c, 0))));
+      $("msg").textContent = `جاري قراية تاريخ التذاكر... ${Math.min(i + 40, list.length)}/${list.length}`;
+    }
+  } finally { madeBusy = false; }
+  render();
+}
+function readControls() {
+  cfg.cols = Math.max(1, Math.min(6, Math.round(Number($("cols").value) || DEFAULTS.cols)));
+  cfg.rows = Math.max(1, Math.min(12, Math.round(Number($("rows").value) || DEFAULTS.rows)));
+  cfg.title = $("title").value; cfg.sub = $("sub").value; cfg.brand = $("brand").value;
+  cfg.accent = $("accent").value; cfg.cut = $("cut").checked; cfg.titleVip = $("titleVip").value;
+  try { localStorage.setItem("t11cards2", JSON.stringify(cfg)); } catch {}
+}
+function writeControls() {
+  $("cols").value = cfg.cols; $("rows").value = cfg.rows; $("title").value = cfg.title; $("sub").value = cfg.sub;
+  $("brand").value = cfg.brand; $("accent").value = cfg.accent; $("cut").checked = cfg.cut; $("titleVip").value = cfg.titleVip;
+}
+
+function render() {
+  readControls();
+  const sample = $("sample").checked || !realLoaded;
+  const per = cfg.cols * cfg.rows;
+  let list;
+  const kind = $("kind").value;
+  if (sample) {                                                  // صفحة واحدة عينة (أول كارتين VIP عشان تشوف الشكلين)
+    const sc = sampleCodes(per);
+    list = sc;
+    vipSet = new Set(kind === "vip" ? sc : kind === "normal" ? [] : sc.slice(0, 2));
+  } else {
+    vipSet = realVip;
+    list = $("only").checked ? realCodes.filter((c) => !usedSet.has(c)) : realCodes;
+    if ($("noname").checked) list = list.filter((c) => !codeNames.get(c) && !realBk.has(c));   // مش محجوزة باسم حد
+    const made = $("made").value;
+    if (made !== "") {   // يوم إنشاء التذكرة (من codes/{c}.t)
+      const need = list.filter((c) => !codeT.has(c));
+      if (need.length) { loadMadeTimes(need); list = []; $("msg").textContent = `جاري قراية تاريخ ${need.length} تذكرة...`; }
+      else { const d0 = new Date(); d0.setHours(0, 0, 0, 0); const from = d0.getTime() + Number(made) * 864e5, to = from + 864e5;
+        list = list.filter((c) => { const t = codeT.get(c); return t >= from && t < to; }); }
+    }
+    if (kind === "vip") list = list.filter((c) => vipSet.has(c));
+    else if (kind === "normal") list = list.filter((c) => !vipSet.has(c));
+    list = [...list.filter((c) => !vipSet.has(c)), ...list.filter((c) => vipSet.has(c))];   // كروت الـ VIP ورا بعض في الآخر
+  }
+
+  $("banner").style.display = sample ? "" : "none";
+  $("lb-only").style.display = $("lb-noname").style.display = $("lb-made").style.display = realLoaded && !sample ? "" : "none";
+  $("presets").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.c == cfg.cols && b.dataset.r == cfg.rows));
+
+  const root = $("pages"); root.textContent = "";
+  root.className = cfg.cut ? "" : "nocut";
+  root.style.setProperty("--accent", cfg.accent);
+  for (let i = 0; i < list.length; i += per) {
+    const page = document.createElement("div"); page.className = "page";
+    page.style.setProperty("--cols", cfg.cols); page.style.setProperty("--rows", cfg.rows);
+    page.innerHTML = list.slice(i, i + per).map((c) => {
+      const link = capLink(c);
+      const v = vipSet.has(c);
+      return `<div class="card${v ? " vip" : ""}"><div class="brand">${esc(cfg.brand)}${v ? " ★ VIP" : ""}</div><div class="body">
+        <img class="qr" src="${qrData(link)}" alt="">
+        <div class="txt"><div class="t1">${esc(v ? cfg.titleVip : cfg.title)}</div><div class="t2">${esc(cfg.sub)}</div>
+        ${realBk.has(c) ? nameBox(codeNames.get(c) || "") : `<div class="lbl">أو اكتب الكود</div><div class="code"${codeSt(c)}>${c}</div>`}<div class="url">${esc(APP_HOST)}</div></div></div></div>`;
+    }).join("");
+    root.appendChild(page);
+  }
+  const cardMm = `${(190 / cfg.cols).toFixed(0)}×${(277 / cfg.rows).toFixed(0)} مم`;
+  $("info").textContent = `${list.length} كارت · ${Math.max(1, Math.ceil(list.length / per))} صفحة · الكارت ${cardMm}`;
+  $("msg").style.display = list.length ? "none" : "";
+  if (!list.length && !madeBusy) $("msg").textContent = "مفيش أكواد للطباعة.";
+}
+
+// ---------- الربط ----------
+for (const [c, r] of PRESETS) {
+  const b = document.createElement("button"); b.textContent = `${c}×${r}`; b.title = `${c} أعمدة × ${r} صفوف (${c * r} كارت في الصفحة)`;
+  b.dataset.c = c; b.dataset.r = r;
+  b.onclick = () => { $("cols").value = c; $("rows").value = r; render(); };
+  $("presets").appendChild(b);
+}
+["cols", "rows", "title", "titleVip", "kind", "sub", "brand", "accent", "cut", "sample", "only", "noname", "made"].forEach((id) => $(id).addEventListener("input", render));
+$("reset").onclick = () => { cfg = { ...DEFAULTS }; writeControls(); render(); };
+writeControls();
+
+// =====================================================================
+// وضع المشاركة: تيكتات بأسمائها + مشاركة صورة/رابط + تحميل تلقائي عند النزول
+// =====================================================================
+const link = (c) => capLink(c);
+const toast = (t) => { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 2200); };
+let adminName = ""; try { adminName = (localStorage.getItem("t11name") || "").trim(); } catch {}
+const PAGE = 30, CHIPS = [["all", "الكل"], ["free", "متاحة"], ["named", "محجوزة"], ["used", "مستخدمة"], ["vip", "VIP"], ["bk", "حجوزات"]];
+let shown = PAGE, filter = "all", curRows = [], schedT = null;
+
+function setMode(m) {
+  document.body.dataset.mode = m;
+  $("m-share").classList.toggle("on", m === "share"); $("m-print").classList.toggle("on", m === "print");
+  try { const u = new URL(location.href); u.searchParams.set("mode", m); history.replaceState(null, "", u); } catch {}
+  refresh();
+}
+function refresh() { if (document.body.dataset.mode === "share") drawShare(); else render(); }
+function scheduleShare() {
+  clearTimeout(schedT);
+  schedT = setTimeout(() => { if (document.querySelector(".nm.dirty") || (document.activeElement && document.activeElement.classList.contains("nm"))) return scheduleShare(); refresh(); }, 300);
+}
+function cardHtml(r) {
+  const cls = `card${r.vip ? " vip" : ""}${r.vip && r.silver ? " silver" : ""}${r.used ? " used" : ""}${r.own ? " named" : ""}`;
+  const brand = esc(cfg.brand) + (r.vip ? (r.silver ? " ☆ VIP" : " ★ VIP") : "");
+  const left = r.used
+    ? `<div class="txt"><div class="t1">${esc(r.name || "تم استخدام التيكت")}</div><div class="stamp">✓ تم الاستخدام</div><div class="code"${codeSt(r.c)}>${r.c}</div></div>`
+    : `<div class="txt"><div class="t1">${esc(r.vip ? cfg.titleVip : cfg.title)}</div><div class="t2">${esc(cfg.sub)}</div>${r.bk ? nameBox(r.own) : `<div class="lbl">أو اكتب الكود</div><div class="code"${codeSt(r.c)}>${r.c}</div>`}<div class="url">${esc(APP_HOST)}</div></div>`;
+  const right = r.used ? (r.p && r.p.img ? `<img class="ph" src="${r.p.img}" alt="">` : "") : `<img class="qr" src="${qrData(link(r.c))}" alt="">`;
+  return `<div class="item" data-c="${r.c}"><div class="${cls}"><div class="brand">${brand}</div>${r.own && !r.used ? '<div class="rbadge">محجوز</div>' : ""}<div class="body">${right}${left}</div></div>
+    <div class="nmrow"><input class="nm" maxlength="24" data-v="${esc(r.own)}" placeholder="${r.used && r.name && !r.own ? esc(r.name) : "اكتب اسم صاحب التيكت…"}" value="${esc(r.own)}"><button class="sv" data-a="save" disabled>حفظ</button></div>
+    <div class="acts"><button class="p" data-a="share">مشاركة</button><button data-a="img" title="نسخ الصورة">🖼</button><button data-a="link" title="نسخ الرابط">🔗</button><button data-a="wa" title="واتساب (على رقم صاحب التذكرة لو متسجّل)">💬</button></div></div>`;
+}
+/* ---- عرض الجدول: صف مضغوط لكل تيكت (حالة + اسم + كود + مشاركة) ---- */
+const _TH = '<div class="trow thead"><div>الحالة / النوع</div><div>الاسم (اكتب واحفظ)</div><div>الكود / الموبايل</div><div>مشاركة</div></div>';
+const _TL = '<div class="trow thead"><div>الحالة</div><div>الاسم (اكتب واحفظ)</div><div>الكود / الموبايل</div><div>النوع</div><div>مشاركة</div></div>';
+const isMob = () => innerWidth <= 700;
+const tblCols = () => (tl === "grid" && !isMob() && innerWidth > 1150 ? 2 : 1);
+const tblHead = () => (isMob() ? "" : tl === "grid" ? _TH + '<div class="thd2">' + _TH + '</div>' : _TL);   // عمودين: الهيدر مرتين
+const DAYS = { fri: "جمعة", sat: "سبت" };
+function rowHtml(r, i = 0) {
+  if (view !== "table") return cardHtml(r);
+  const st = r.used ? (r.p && r.p.pending ? ["wait", "⏳ مستنية موافقة"] : ["used", "✅ مستخدمة"]) : r.own ? ["named", "🟡 محجوزة"] : ["free", "⚪ متاحة"];
+  const th = r.used && r.p && r.p.img ? `<img class="th" loading="lazy" src="${r.p.img}" alt="">` : "";
+  const ty = (r.vip ? (r.silver ? '<span class="tg vips">☆ VIP فضي</span>' : '<span class="tg vip">★ VIP ذهبي</span>') : "") + (r.bk ? `<span class="tg bk">🎫 حجز${r.day ? " · " + (DAYS[r.day] || esc(r.day)) : ""}</span>` : "") || '<span class="tg">عادي</span>';
+  const zc = `z${Math.floor(i / tblCols()) % 2} s-${st[0]}${r.c === selC ? " sel" : ""}`, inl = tl === "list" && !isMob();
+  return `<div class="trow item ${zc}" data-c="${r.c}"><div class="stc"><span class="bd ${st[0]}">${st[1]}</span>${th}${r.used && r.p && r.p.n ? `<small>#${r.p.n}</small>` : ""}${inl ? "" : `<div class="tys">${ty}</div>`}</div>
+    <div class="nmcell"><span class="nmt${r.own ? "" : " none"}">${r.own ? esc(r.own) : r.used && r.name ? esc(r.name) : "بدون اسم"}</span><button class="ed" data-a="edit" title="تعديل الاسم / الموبايل">✏️</button></div>
+    <div class="cd"><span class="cdc">${r.c}</span>${r.ph ? `<small class="phn"><i>📱</i> <span class="cdc">${esc(r.ph)}</span></small>` : ""}</div>${inl ? `<div class="tys">${ty}</div>` : ""}
+    <div class="acts"><button class="p" data-a="share">مشاركة</button><button data-a="img" title="نسخ الصورة">🖼</button><button data-a="link" title="نسخ الرابط">🔗</button><button data-a="wa" title="واتساب (على رقم صاحب التذكرة لو متسجّل)">💬</button></div></div>`;
+}
+/* ---- بحث برقم موبايل ليه أكتر من تذكرة: رسالة واحدة بكل اللينكات على نفس الرقم ---- */
+const waNum = (ph) => { const d = String(ph || "").replace(/\D/g, ""); return d.startsWith("20") && d.length >= 12 ? d : d.startsWith("0") && d.length === 11 ? "20" + d.slice(1) : ""; };
+let phGroups = new Map(), ALLROWS = [];
+function drawPhBar(qd, rows) {
+  phGroups = new Map();
+  if (qd.length >= 7) for (const r of rows) if (r.ph && r.ph.includes(qd)) { if (!phGroups.has(r.ph)) phGroups.set(r.ph, []); phGroups.get(r.ph).push(r); }
+  const bar = $("phbar"); const multi = [...phGroups].filter(([, l]) => l.length > 1);
+  bar.innerHTML = multi.map(([ph, l]) => { const free = l.filter((r) => !r.used).length;
+    return `<div class="pg"><div class="pgt">📱 <b dir="ltr">${esc(ph)}</b> · ${l.length} تذاكر على الرقم ده${free < l.length ? ` (${free} لسه متاحة)` : ""}</div>
+      <div class="pgb"><button data-ph="${esc(ph)}" data-pa="wa" ${free ? "" : "disabled"}>💬 ابعت اللينكات كلها في رسالة واحدة</button><button data-ph="${esc(ph)}" data-pa="copy" ${free ? "" : "disabled"}>📋 نسخ الرسالة</button><button data-ph="${esc(ph)}" data-pa="pdf" ${free ? "" : "disabled"}>📄 PDF خفيف (طباعة)</button><button data-ph="${esc(ph)}" data-pa="html" ${free ? "" : "disabled"}>🌐 حمّل HTML (خفيف)</button><button data-ph="${esc(ph)}" data-pa="htmlsend" ${free ? "" : "disabled"}>📤 ابعت HTML</button></div></div>`; }).join("");
+  bar.style.display = multi.length ? "block" : "none";
+}
+/* ملف HTML واحد خفيف (كيلوبايتات): نص حقيقي، كل بطاقة لينك بيتفتح بالضغط عليها، وزرار «نسخ». وبيتحوّل لـ PDF خفيف وواضح (نص حقيقي مش صور) بالطباعة → «حفظ كـ PDF»، وكل بطاقة فيه تفضل لينك */
+const phHtml = (ph, autoPrint) => listHtml((phGroups.get(ph) || []).filter((r) => !r.used), ph, autoPrint, "تذاكرك لـ " + cfg.brand, false);
+function listHtml(list, tag, autoPrint, title, gold) {
+  const cols = list.length > 10 ? 2 : 1, E = (t) => esc(String(t)), AC = gold ? "#8a5a00" : E(cfg.accent);
+  const rows = list.map((r, i) => { const url = link(r.c); return `<li id="i${i}" class="${r.vip ? (r.silver ? "ts" : "tg") : ""}"><a class="card" href="${E(url)}" onclick="return cp(event,this,'${E(url)}')"><span class="n">${i + 1}</span><span class="b"><b>${E(r.name || "—")}</b><span class="u" dir="ltr"><span class="up">${E(url.replace(r.c,""))}</span>${E(r.c)}</span></span>${r.vip ? `<span class="tier ${r.silver ? "s" : "g"}">${r.silver ? "🥈 فضي" : "🥇 ذهبي"}</span>` : ""}<span class="ok noprint">✓ اتنسخ</span></a><a class="op" href="${E(url)}" target="_blank" rel="noopener">فتح ↗</a></li>`; }).join("");
+  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${E(title)}</title><style>
+*{box-sizing:border-box;margin:0}body{font-family:Tajawal,system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:#f4f6fb;color:#111827;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+header{background:${gold ? "linear-gradient(90deg,#b8860b,#f3d36b 50%,#b8860b)" : `linear-gradient(90deg,${E(cfg.accent)},#2f6fc0)`};color:${gold ? "#3a2800" : "#fff"};text-align:center;padding:26px 16px 30px}h1{font-size:28px;font-weight:800}header p{opacity:.9;margin-top:4px}
+.pill{display:inline-block;background:#fff;color:${AC};border-radius:99px;padding:5px 16px;font-weight:700;margin-top:12px;direction:ltr}
+.tools{text-align:center;padding:12px 12px 0}.tools button{border:1px solid #cfd3de;background:#fff;color:#111827;font:inherit;font-weight:700;padding:9px 16px;border-radius:10px;cursor:pointer}
+ol{list-style:none;padding:14px;display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));gap:10px;max-width:${cols === 2 ? 1100 : 640}px;margin:0 auto}
+li{background:#fff;border:1px solid #d7dfee;border-radius:14px;display:flex;align-items:center;gap:8px;padding-left:10px;border-right:6px solid #16a34a;break-inside:avoid}li:nth-child(even){background:#eaf0fb}
+a.card{flex:1;min-width:0;display:flex;align-items:center;gap:11px;padding:11px 12px;color:inherit;text-decoration:none}
+.n{flex:none;width:34px;height:34px;border-radius:50%;background:${AC};color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px}
+.b{flex:1;min-width:0}.b b{display:block;font-size:18px}.u{display:block;color:#1d4ed8;font:600 12.5px/1.4 ui-monospace,Menlo,Consolas,monospace;word-break:break-all;text-align:left;text-decoration:underline}
+a.op{flex:none;background:#1d4ed8;color:#fff;font-weight:700;padding:8px 13px;border-radius:10px;text-decoration:none;font-size:14px}
+a.card{cursor:copy}.ok{display:none;flex:none;background:#16a34a;color:#fff;font-weight:700;font-size:12px;padding:3px 9px;border-radius:99px}li.done{background:#dcfce7!important;border-color:#86efac}li.done .ok{display:inline-block}li.done .n{background:#16a34a}li.tg{border-right:6px solid #e6bf4a!important;background:#fffbea!important}li.ts{border-right:6px solid #a9b1be!important;background:#f4f5f8!important}li.done{background:#dcfce7!important}.tier{flex:none;font-size:12px;font-weight:800;padding:2px 9px;border-radius:99px}.tier{font-size:12.5px!important;padding:3px 10px!important}.tier.g{background:#fde9a8;color:#7a5200;border:1px solid #e8c766}.tier.s{background:#e3e7ee;color:#475060;border:1px solid #c3cad6}
+#t{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 18px;border-radius:99px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center}#t.on{opacity:1}
+.hint{text-align:center;color:#4b5563;font-size:13.5px;padding:8px 12px 0}footer{text-align:center;color:#6b7280;padding:12px 12px 26px;font-size:13px}
+@media(max-width:720px){ol{grid-template-columns:1fr;padding:8px 6px;gap:6px}li{display:grid;grid-template-columns:auto auto auto 1fr auto;align-items:center;gap:4px 8px;padding:7px 10px 7px 8px}a.card{display:contents}.b{display:contents}.n{grid-column:1;grid-row:1;width:26px;height:26px;font-size:12px}.b b{grid-column:2/5;grid-row:1;font-size:16px;line-height:1.25}a.op{grid-column:5;grid-row:1;margin:0;padding:5px 10px;font-size:12.5px;text-align:center}.tier{grid-column:1/3;grid-row:2;justify-self:start;font-size:11.5px!important;padding:1px 8px!important}.ok{grid-column:3;grid-row:2;font-size:11.5px;padding:1px 8px}.u{grid-column:4/6;grid-row:2;font-size:13px;line-height:1.2;font-weight:700;text-align:left}.up{display:none}}
+.up{display:none}@page{size:A4;margin:9mm}
+@media print{body{background:#fff}.noprint{display:none!important}header{padding:12px 10px 14px}h1{font-size:20px}header p{font-size:12px}.pill{margin-top:6px;padding:2px 12px;font-size:12px}
+ol{grid-template-columns:repeat(2,minmax(0,1fr))!important;max-width:none;padding:8px 0;gap:6px}li{border-radius:8px;border-right-width:4px;padding-left:0}a.card{padding:6px 8px;gap:8px}.n{width:24px;height:24px;font-size:11px}.b b{font-size:13px}.u{font-size:8.2px}a.op{padding:3px 8px;font-size:10px;border-radius:6px;margin-left:6px}a.card{cursor:auto}footer{padding:6px}}
+</style></head><body>
+<header><h1>${E(title)}</h1><p>افتح اللينك بتاعك وصوّر نفسك وخلي صورتك على الشاشة 📸</p><span class="pill">${list.length} tickets · ${E(tag)}</span></header>
+<div class="tools noprint"><button onclick="print()">🖨️ حفظ كـ PDF (طباعة)</button></div><p class="hint noprint">دوس على أي بطاقة لنسخ لينكها ✓ · زرار «فتح» بيفتح اللينك</p><div id="t" class="noprint"></div>
+<ol>${rows}</ol><footer>${E(cfg.brand)}</footer>
+<script>function cp(e,a,t){e.preventDefault();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).catch(function(){var x=document.createElement("textarea");x.value=t;document.body.appendChild(x);x.select();try{document.execCommand("copy")}catch(_){}x.remove()});var o=document.querySelector("li.done");if(o)o.classList.remove("done");a.parentNode.classList.add("done");var n=a.querySelector("b"),m=document.getElementById("t");m.textContent="اتنسخ لينك "+(n?n.textContent:"")+" ✓";m.classList.add("on");clearTimeout(cp.k);cp.k=setTimeout(function(){m.classList.remove("on")},1600);return false}${autoPrint ? 'addEventListener("load",function(){setTimeout(function(){print()},400)});' : ""}
+addEventListener("beforeprint",function(){document.querySelectorAll("a.card").forEach(function(a){a.setAttribute("data-h",a.getAttribute("href"));a.removeAttribute("href")});document.querySelectorAll(".done").forEach(function(l){l.classList.remove("done")})});
+addEventListener("afterprint",function(){document.querySelectorAll("a.card[data-h]").forEach(function(a){a.setAttribute("href",a.getAttribute("data-h"))})});<\/script></body></html>`;
+}
+async function sendPdf(ph, b, custom) {
+  const pa = b.dataset.pa, html = (auto) => (custom ? listHtml(custom.list, custom.tag, auto, custom.title, custom.gold) : phHtml(ph, auto)), fbase = custom ? custom.fname : `tickets-${ph}`;
+  if (pa === "pdf") {   // PDF خفيف بنص حقيقي: بنفتح صفحة الطباعة وإنت تختار «حفظ كـ PDF»
+    const blob = new Blob([html(true)], { type: "text/html;charset=utf-8" }), url = URL.createObjectURL(blob), w = window.open(url, "_blank");
+    if (!w) toast("المتصفح منع النافذة. اسمح بالنوافذ المنبثقة وجرّب تاني."); else toast("اختار «حفظ كـ PDF» من نافذة الطباعة 🖨️");
+    setTimeout(() => URL.revokeObjectURL(url), 60000); return;
+  }
+  const old = b.textContent, isSend = pa === "htmlsend"; b.disabled = true; b.textContent = "⏳ بيجهّز…";
+  try {
+    const blob = new Blob([html(false)], { type: "text/html;charset=utf-8" }), name = `${fbase}.html`, file = new File([blob], name, { type: "text/html" });
+    if (isSend && IS_MOBILE && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: "تذاكرك لـ Together 11 🎉" }); }
+    else {
+      const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 8000);
+      if (isSend) { window.open("https://wa.me/" + waNum(ph || "") + "?text=" + encodeURIComponent("أهلاً! دي تذاكرك لـ Together 11 🎉 (الملف المرفق فيه اللينكات)"), "_blank", "noopener"); toast("نزّل الملف على جهازك. ارفقه في محادثة واتساب اللي اتفتحت 📎"); }
+      else toast("اتنزّل ملف الـ HTML ✅");
+    }
+  } catch (e) { if (!(e && e.name === "AbortError")) toast("فشل تجهيز الملف: " + e.message); }
+  b.disabled = false; b.textContent = old;
+}
+function multiMsg(ph) {
+  const l = (phGroups.get(ph) || []).filter((r) => !r.used);
+  const lines = l.map((r, i) => `${i + 1}. ${r.name ? r.name + ": " : ""}${link(r.c)}`);
+  return `أهلاً! دي تذاكرك لـ Together 11 🎉 كل لينك لتذكرة، افتحه وصوّر نفسك وخلي صورتك على الشاشة:\n${lines.join("\n")}`;
+}
+$("phbar").addEventListener("click", async (e) => {
+  const b = e.target.closest("button[data-pa]"); if (!b || b.disabled) return; const ph = b.dataset.ph, msg = multiMsg(ph);
+  if (["pdf", "html", "htmlsend"].includes(b.dataset.pa)) return sendPdf(ph, b);
+  if (b.dataset.pa === "copy") { try { await navigator.clipboard.writeText(msg); toast("اتنسخت الرسالة بكل اللينكات ✅"); } catch { toast("المتصفح منع النسخ"); } return; }
+  window.open("https://wa.me/" + waNum(ph) + "?text=" + encodeURIComponent(msg), "_blank", "noopener");
+});
+function drawShare() {
+  if (!FB || !(loaded.c && loaded.p)) return;
+  readControls(); document.documentElement.style.setProperty("--accent", cfg.accent);
+  const q = $("q").value.trim().toLowerCase(), qd = q.replace(/\D/g, "").replace(/^0+/, "");   // بحث برقم الموبايل (مع أو من غير 0 في الأول)
+  const all = realCodes.map((c) => { const p = photoByCode.get(c), own = codeNames.get(c) || ""; return { c, p, used: !!p, own, name: own || (p && p.name) || "", vip: realVip.has(c), silver: realSilver.has(c), bk: realBk.has(c), day: codeDay.get(c) || "", ph: codePh.get(c) || "" }; });
+  ALLROWS = all;
+  const cnt = { all: all.length, free: all.filter((r) => !r.used && !r.own).length, named: all.filter((r) => !r.used && r.own).length, used: all.filter((r) => r.used).length, vip: all.filter((r) => r.vip).length, bk: all.filter((r) => r.bk).length };
+  $("chips").innerHTML = CHIPS.map(([k, t]) => `<button data-f="${k}" class="${filter === k ? "on" : ""}">${t}<b>${cnt[k]}</b></button>`).join("");
+  curRows = all.filter((r) => (filter === "all" || (filter === "free" && !r.used && !r.own) || (filter === "named" && !r.used && r.own) || (filter === "used" && r.used) || (filter === "vip" && r.vip) || (filter === "bk" && r.bk))
+    && (!q || r.c.toLowerCase().includes(q) || r.name.toLowerCase().includes(q) || (qd.length >= 3 && r.ph.includes(qd))));
+  curRows.sort((a, b) => (b.vip - a.vip) || (a.used - b.used) || (b.own ? 1 : 0) - (a.own ? 1 : 0) || a.c.localeCompare(b.c));
+  $("sinfo").textContent = curRows.length + " تيكت";
+  drawPhBar(qd, curRows);
+  $("sempty").style.display = curRows.length ? "none" : ""; $("sempty").textContent = realCodes.length ? "مفيش تيكتات بالشكل ده." : "مفيش أكواد. ولّدها من لوحة التحكم.";
+  $("grid").className = view === "table" ? "grid tbl " + (tl === "grid" || isMob() ? "g2" : "list") : "grid";
+  $("grid").innerHTML = (view === "table" ? tblHead() : "") + curRows.slice(0, shown).map((r, i) => rowHtml(r, i)).join("");
+  $("sentinel").hidden = shown >= curRows.length;
+  checkMore();
+}
+// تحميل تلقائي: كل ما توصل لآخر الصفحة بنزل دفعة تانية
+function more() {
+  if (shown >= curRows.length) return;
+  const from = shown; shown += PAGE;
+  $("grid").insertAdjacentHTML("beforeend", curRows.slice(from, shown).map((r, i) => rowHtml(r, from + i)).join(""));
+  $("sentinel").hidden = shown >= curRows.length;
+  checkMore();
+}
+function checkMore() {
+  requestAnimationFrame(() => {
+    if (document.body.dataset.mode !== "share" || shown >= curRows.length) return;
+    if ($("sentinel").getBoundingClientRect().top < innerHeight + 700) more();
+  });
+}
+addEventListener("scroll", checkMore, { passive: true }); addEventListener("resize", checkMore);
+
+function setTL(v) { tl = v; try { localStorage.setItem("t11cardsTL", v); } catch {} $("t-list").classList.toggle("on", v === "list"); $("t-grid").classList.toggle("on", v === "grid"); if (document.body.dataset.mode === "share" && view === "table") drawShare(); }
+$("t-list").onclick = () => setTL("list"); $("t-grid").onclick = () => setTL("grid");
+$("t-list").classList.toggle("on", tl === "list"); $("t-grid").classList.toggle("on", tl === "grid");
+let _rz = 0, _lastC = 0; addEventListener("resize", () => { clearTimeout(_rz); _rz = setTimeout(() => { const k = tblCols() + (isMob() ? 10 : 0); if (view === "table" && k !== _lastC && document.body.dataset.mode === "share") { _lastC = k; drawShare(); } }, 250); });
+$("grid").addEventListener("click", (e) => {   // ضغطة على السطر بتحدده (لون أصفر) وضغطة تانية بتلغيه
+  if (view !== "table" || e.detail > 1 || e.target.closest("button, input, a, .cdc, img")) return;
+  const row = e.target.closest(".trow.item"); if (!row) return;
+  const was = row.classList.contains("sel"); document.querySelectorAll(".trow.item.sel").forEach((r) => r.classList.remove("sel"));
+  selC = was ? null : row.dataset.c; if (!was) row.classList.add("sel");
+});
+function setView(v) { view = v; $("tl-box").style.display = v === "table" ? "" : "none"; try { localStorage.setItem("t11cardsView", v); } catch {} $("v-table").classList.toggle("on", v === "table"); $("v-cards").classList.toggle("on", v === "cards"); shown = v === "table" ? 60 : PAGE; if (document.body.dataset.mode === "share") drawShare(); }
+$("v-table").onclick = () => setView("table"); $("v-cards").onclick = () => setView("cards");
+$("v-table").classList.toggle("on", view === "table"); $("v-cards").classList.toggle("on", view === "cards"); $("tl-box").style.display = view === "table" ? "" : "none"; if (view === "table") shown = 60;
+$("vip-box").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-vip]"); if (!b) return;
+  const list = ALLROWS.filter((r) => r.vip && !r.used).sort((x, y) => (x.silver - y.silver) || (!x.name - !y.name) || (x.name || "").localeCompare(y.name || "", "ar"));   // الذهبي الأول وبعدين الفضي
+  if (!list.length) return toast("مفيش تذاكر VIP متاحة (غير مستخدمة).");
+  const fake = { dataset: { pa: b.dataset.vip }, textContent: b.textContent, disabled: false };
+  sendPdf("", fake, { list, tag: "VIP", title: "تذاكر VIP · " + cfg.brand, fname: "tickets-vip", gold: false });
+});
+$("go-tickets").onclick = () => window.open("cards.html?page=tickets" + (params.has("emu") ? "&emu=1" : ""));
+$("go-cards").onclick = () => window.open("cards.html?mode=share" + (params.has("emu") ? "&emu=1" : ""));
+$("m-share").onclick = () => { if (!pw) return alert("وضع المشاركة بيشتغل من لوحة التحكم (بعد الدخول بكلمة السر)."); setMode("share"); };
+$("m-print").onclick = () => setMode("print");
+$("chips").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; filter = b.dataset.f; shown = PAGE; drawShare(); });
+$("q").oninput = () => { shown = PAGE; drawShare(); };
+["title", "titleVip", "sub", "brand", "accent"].forEach((id) => $(id).addEventListener("input", () => { if (document.body.dataset.mode === "share") scheduleShare(); }));
+$("msgbtn").onclick = () => { $("msgbox").hidden = !$("msgbox").hidden; };
+const DEF_MSG = "أهلاً {name}! دي دعوتك لـ Together 11 🎉 افتح الرابط وصوّر نفسك وخلي صورتك على الشاشة: {link}";
+try { $("invmsg").value = localStorage.getItem("t11invmsg") || DEF_MSG; } catch { $("invmsg").value = DEF_MSG; }
+$("invmsg").onchange = () => { try { localStorage.setItem("t11invmsg", $("invmsg").value); } catch {} };
+function msgFor(c) {
+  const nm = codeNames.get(c) || (photoByCode.get(c) || {}).name || "";
+  const t = ($("invmsg").value || DEF_MSG).replace(/\{name\}/g, nm).replace(/\{link\}/g, link(c));
+  return nm ? t : t.replace("أهلاً !", "أهلاً!").replace(/\s{2,}/g, " ");
+}
+
+// ---------- تسمية ----------
+$("grid").addEventListener("input", (e) => {
+  const i = e.target.closest(".nm"); if (!i) return;
+  const dirty = i.value.trim() !== (i.dataset.v || "");
+  i.classList.toggle("dirty", dirty); i.parentElement.querySelector(".sv").disabled = !dirty;
+});
+$("grid").addEventListener("keydown", (e) => {
+  const i = e.target.closest(".nm"); if (!i || e.key !== "Enter") return; e.preventDefault();
+  const sv = i.parentElement.querySelector(".sv"); if (!sv.disabled) sv.click();
+  const all = [...document.querySelectorAll(".nm")], nx = all[all.indexOf(i) + 1]; if (nx) setTimeout(() => nx.focus(), 120);
+});
+/* ---- نافذة تعديل الاسم والموبايل (مفيش تعديل مباشر في الجدول: لازم تضغط ✏️ وبعدين «تحديث») ---- */
+const normPhone = (v) => { let d = String(v || "").replace(/\D/g, ""); if (d.startsWith("0020")) d = d.slice(4); else if (d.startsWith("20") && d.length === 12) d = d.slice(2); if (d.length === 10 && d[0] === "1") d = "0" + d; return d; };
+let editC = null;
+function closeEdit() { editC = null; const m = $("edM"); if (m) m.remove(); }
+function openEdit(c) {
+  if (!FB) return; editC = c; closeEdit(); editC = c;
+  const m = document.createElement("div"); m.id = "edM";
+  m.innerHTML = `<div class="edb"><h3>✏️ تعديل التذكرة</h3><div class="edc">${esc(c.length > 14 ? c.slice(0, 6) + "…" + c.slice(-4) : c)}</div>
+    <label>الاسم<input id="ed-name" maxlength="24" value="${esc(codeNames.get(c) || "")}" placeholder="اسم صاحب التذكرة"></label>
+    <label>نوع التذكرة<select id="ed-type"><option value="n">عادي</option><option value="g">VIP ذهبي 🥇</option><option value="s">VIP فضي 🥈</option></select></label>
+    <label>رقم الموبايل<input id="ed-ph" inputmode="tel" dir="ltr" value="${esc(codePh.get(c) || "")}" placeholder="01XXXXXXXXX"></label>
+    <div class="ede" id="ed-err"></div>
+    <div class="edr"><button id="ed-save" class="edp">💾 تحديث</button><button id="ed-cancel">إلغاء</button></div>
+    <button id="ed-del" class="edd">🗑️ حذف التذكرة دي</button></div>`;
+  m.onclick = (e) => { if (e.target === m) closeEdit(); };
+  document.body.appendChild(m);
+  $("ed-cancel").onclick = closeEdit;
+  $("ed-save").onclick = () => saveEdit(c);
+  $("ed-del").onclick = () => delTicket(c);
+  m.addEventListener("keydown", (e) => { if (e.key === "Escape") closeEdit(); else if (e.key === "Enter") saveEdit(c); });
+  $("ed-type").value = realVip.has(c) ? (realSilver.has(c) ? "s" : "g") : "n"; $("ed-type").dataset.v = $("ed-type").value;
+  $("ed-name").focus();
+}
+async function delTicket(c) {
+  const used = photoByCode.has(c), nm = codeNames.get(c) || "";
+  if (!confirm(`تمسح التذكرة ${nm ? "«" + nm + "» " : ""}(${c.length > 14 ? c.slice(0, 6) + "…" + c.slice(-4) : c})؟\n${used ? "التذكرة دي اتستخدمت: صورة صاحبها هتفضل زي ما هي، بس الكود هيتمسح.\n" : ""}الكود هيبطل يشتغل ومينفعش ترجّعه."`)) return;
+  const btn = $("ed-del"); btn.disabled = true; btn.textContent = "⏳ بيتمسح...";
+  try {
+    const { db, writeBatch, doc, serverTimestamp, collection } = FB, b = writeBatch(db);
+    b.set(doc(db, "adminTokens", "t"), { pw, t: serverTimestamp() });
+    b.delete(doc(db, "codes", c)); b.delete(doc(db, "vault", pw, "codes", c));
+    await b.commit();
+    toast(`اتمسحت التذكرة ${nm || c} 🗑️`); closeEdit(); if (selC === c) selC = null;
+    if (adminName) { const lb = writeBatch(db); lb.set(doc(collection(db, "vault", pw, "log")), { who: adminName, act: "ticket_delete", d: `${c} (${nm || "بدون اسم"})${used ? " · كانت مستخدمة" : ""}`.slice(0, 200), t: serverTimestamp() }); lb.commit().catch(() => {}); }
+  } catch (err) { btn.disabled = false; btn.textContent = "🗑️ حذف التذكرة دي"; $("ed-err").textContent = "فشل المسح: " + err.message; }
+}
+async function saveEdit(c) {
+  const name = $("ed-name").value.trim().slice(0, 24), phRaw = $("ed-ph").value.trim(), ph = normPhone(phRaw);
+  if (phRaw && ph.length < 9) { $("ed-err").textContent = "رقم الموبايل مش صحيح."; return; }
+  const btn = $("ed-save"); btn.disabled = true; btn.textContent = "⏳ بيتحدّث...";
+  try {
+    const { db, writeBatch, doc, serverTimestamp, deleteField, collection } = FB, b = writeBatch(db);
+    b.set(doc(db, "adminTokens", "t"), { pw, t: serverTimestamp() });
+    b.set(doc(db, "codes", c), { name: name ? name : deleteField() }, { merge: true });                                  // الاسم في الأكواد (بيرحّب بالضيف)
+    const tp = $("ed-type").value, tpChanged = tp !== $("ed-type").dataset.v, tf = tp === "n" ? { vip: deleteField(), vt: deleteField() } : tp === "s" ? { vip: true, vt: "s" } : { vip: true, vt: deleteField() };
+    b.set(doc(db, "vault", pw, "codes", c), { name: name ? name : deleteField(), ph: ph ? ph : deleteField(), ...(tpChanged ? tf : {}) }, { merge: true });   // الموبايل في الخزنة المحمية بس
+    if (tpChanged) {   // نوع التذكرة: في الكود، ولو اتستخدمت كمان في صورتها على الشاشة
+      b.set(doc(db, "codes", c), tf, { merge: true });
+      const ph0 = photoByCode.get(c); if (ph0 && ph0.id) b.update(doc(db, "photos", String(ph0.id)), tp === "n" ? { vip: false, vt: deleteField() } : tp === "s" ? { vip: true, vt: "s" } : { vip: true, vt: deleteField() });
+    }
+    await b.commit();
+    toast(`اتحدّثت بيانات ${name || c} ✅`); closeEdit();
+    if (adminName) { const lb = writeBatch(db); lb.set(doc(collection(db, "vault", pw, "log")), { who: adminName, act: "ticket_edit", d: `${c} ← ${name || "(بدون اسم)"} ${ph ? "📱" : ""}`.slice(0, 200), t: serverTimestamp() }); lb.commit().catch(() => {}); }
+  } catch (err) { btn.disabled = false; btn.textContent = "💾 تحديث"; $("ed-err").textContent = "فشل التحديث: " + err.message; }
+}
+async function saveName(inp, btn) {
+  if (!FB) return;
+  const c = inp.closest(".item").dataset.c, name = inp.value.trim().slice(0, 24);
+  btn.disabled = true; btn.textContent = "...";
+  try {
+    const { db, writeBatch, doc, serverTimestamp, deleteField, collection } = FB;
+    const b = writeBatch(db);
+    b.set(doc(db, "adminTokens", "t"), { pw, t: serverTimestamp() });
+    const v = name ? { name } : { name: deleteField() };
+    b.set(doc(db, "codes", c), v, { merge: true });
+    b.set(doc(db, "vault", pw, "codes", c), v, { merge: true });
+    await b.commit();
+    inp.dataset.v = name; inp.classList.remove("dirty"); inp.classList.add("saved"); setTimeout(() => inp.classList.remove("saved"), 1200);
+    btn.textContent = "اتحفظ ✓";
+    toast(name ? `اتسجّل ${c} باسم ${name} ✅` : `اتشال الاسم من ${c}`);
+    setTimeout(() => { btn.textContent = "حفظ"; }, 1500);
+    if (adminName) { const lb = writeBatch(db); lb.set(doc(collection(db, "vault", pw, "log")), { who: adminName, act: "ticket_name", d: `${c} ← ${name || "(بدون اسم)"}`.slice(0, 200), t: serverTimestamp() }); lb.commit().catch(() => {}); }
+  } catch (err) { btn.textContent = "حفظ"; btn.disabled = false; toast("فشل حفظ الاسم: " + err.message); }
+}
+
+// ---------- صورة التيكت للمشاركة (بنفس شكل الكارت) ----------
+const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+function rr(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
+function wrapLines(x, text, maxW) {
+  const words = text.split(" "), lines = []; let cur = "";
+  for (const w of words) { const t = cur ? cur + " " + w : w; if (cur && x.measureText(t).width > maxW) { lines.push(cur); cur = w; } else cur = t; }
+  if (cur) lines.push(cur); return lines;
+}
+function qrCanvas(text, size) {
+  const tmp = document.createElement("div");
+  new QRCode(tmp, { text, width: size, height: size, correctLevel: QRCode.CorrectLevel.M });
+  return tmp.querySelector("canvas") || tmp.querySelector("img");
+}
+async function ticketCanvas(c) {
+  const p = photoByCode.get(c), used = !!p, vip = realVip.has(c), silver = vip && realSilver.has(c), own = codeNames.get(c) || "", name = own || (p && p.name) || "";
+  const W = 1200, H = 620, HB = 90;
+  try { await document.fonts.load("800 40px Tajawal"); await document.fonts.load("500 30px Tajawal"); } catch {}
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const x = cv.getContext("2d"); x.direction = "rtl"; x.textAlign = "center";
+  x.fillStyle = used ? "#eceef2" : "#ffffff"; rr(x, 0, 0, W, H, 36); x.fill();
+  x.save(); rr(x, 0, 0, W, H, 36); x.clip();
+  const g = x.createLinearGradient(0, 0, W, 0);
+  if (used) { g.addColorStop(0, "#8a8f9c"); g.addColorStop(1, "#8a8f9c"); }
+  else if (silver) { g.addColorStop(0, "#6b7280"); g.addColorStop(.5, "#e5e7eb"); g.addColorStop(1, "#6b7280"); }
+  else if (vip) { g.addColorStop(0, "#b8860b"); g.addColorStop(.5, "#f3d36b"); g.addColorStop(1, "#b8860b"); }
+  else { g.addColorStop(0, cfg.accent); g.addColorStop(1, cfg.accent); }
+  x.fillStyle = g; x.fillRect(0, 0, W, HB);
+  x.fillStyle = used || !vip ? "#fff" : (silver ? "#1f2937" : "#3a2800"); x.font = "800 44px Tajawal, Arial"; x.direction = "ltr";
+  x.letterSpacing = "9px"; x.fillText(cfg.brand + (vip ? (silver ? "  ☆  VIP" : "  ★  VIP") : ""), W / 2 + 4, 66); x.letterSpacing = "0px"; x.direction = "rtl";
+  if (vip) { x.strokeStyle = used ? "#b9bcc5" : (silver ? "#aab2bf" : "#e2b53a"); x.lineWidth = 18; x.strokeRect(9, 9, W - 18, H - 18); }
+  const cy = HB + (H - HB) / 2, rx = W - 270, lx = 380, mono = "'SF Mono', Menlo, Consolas, monospace";
+  if (used) {
+    const R = 190;
+    if (p && p.img) {
+      const im = await loadImg(p.img);
+      x.save(); x.beginPath(); x.arc(rx, cy, R, 0, Math.PI * 2); x.clip(); x.drawImage(im, rx - R, cy - R, R * 2, R * 2); x.restore();
+      x.lineWidth = 12; x.strokeStyle = "#fff"; x.beginPath(); x.arc(rx, cy, R, 0, Math.PI * 2); x.stroke();
+      x.lineWidth = 3; x.strokeStyle = "#c9ced8"; x.beginPath(); x.arc(rx, cy, R + 6, 0, Math.PI * 2); x.stroke();
+    }
+    x.fillStyle = "#4b5160"; x.font = "800 66px Tajawal, Arial"; x.fillText(name || "تم استخدام التيكت", lx, cy - 80);
+    x.save(); x.translate(lx, cy + 20); x.rotate(-0.06); x.strokeStyle = "#c0281a"; x.fillStyle = "#c0281a"; x.lineWidth = 7;
+    rr(x, -210, -48, 420, 84, 16); x.stroke(); x.font = "800 46px Tajawal, Arial"; x.fillText("✓ تم الاستخدام", 0, 12); x.restore();
+    x.fillStyle = "#9aa0ae"; { const fs = Math.min(52, Math.floor(52 * 8 / Math.max(8, c.length))); x.font = `800 ${fs}px ${mono}`; x.direction = "ltr"; x.letterSpacing = Math.round(fs / 6.5) + "px"; x.fillText(c, lx + 4, cy + 170); } x.letterSpacing = "0px"; x.direction = "rtl";
+  } else {
+    const S = 440, q = qrCanvas(link(c), 400);
+    x.fillStyle = "#fff"; rr(x, rx - S / 2, cy - S / 2, S, S, 24); x.fill(); x.strokeStyle = "#dfe3ec"; x.lineWidth = 3; x.stroke();
+    x.imageSmoothingEnabled = false; x.drawImage(q, rx - 200, cy - 200, 400, 400);
+    x.fillStyle = vip ? "#7a5600" : cfg.accent; x.font = "800 64px Tajawal, Arial";
+    const title = vip ? cfg.titleVip : cfg.title;
+    const lines = wrapLines(x, title, 570);   // الكلام جوه عرض ٥٧٠ بس: بيسيب مسافة واضحة قبل الـQR
+    // توسيط كتلة النص رأسيًا قصاد الـQR: بنحسب ارتفاعها حسب نوع التذكرة (حجز بالاسم / حجز من غير اسم / عادية) وبنبدأ منه
+    const subRel = (lines.length - 1) * 74 + 62, bottomRel = realBk.has(c) ? (own ? subRel + 100 + 62 : subRel + 72) + 8 : subRel + 52 + 106 + 62 + 8;
+    let y = cy - (bottomRel - 45) / 2;
+    lines.forEach((l, k) => x.fillText(l, lx, y + k * 74));
+    y += (lines.length - 1) * 74 + 62;
+    x.fillStyle = "#555a66"; x.font = "500 36px Tajawal, Arial"; x.fillText(cfg.sub, lx, y);
+    if (realBk.has(c)) {
+      let hy = y + 72;
+      if (own) {
+        y += 100; let fs = 80; const MAXW = 500; x.font = `800 ${fs}px Tajawal, Arial`;
+        while (fs > 30 && x.measureText(own).width > MAXW) { fs -= 2; x.font = `800 ${fs}px Tajawal, Arial`; }
+        const w = Math.min(MAXW, x.measureText(own).width) + 60; x.fillStyle = vip ? "#fbefc2" : "#f1ede0"; rr(x, lx - w / 2, y - 64, w, 100, 22); x.fill();
+        x.fillStyle = "#14151a"; x.fillText(own, lx, y, MAXW); hy = y + 62;
+      }
+      x.fillStyle = "#6b7280"; x.font = "500 27px Tajawal, Arial"; x.direction = "ltr"; x.fillText(APP_HOST, lx, hy); x.direction = "rtl"; }   // تذكرة حجز: من غير كود مكتوب (الـQR كفاية)
+    else {
+    y += 52; x.fillStyle = "#6b7280"; x.font = "500 30px Tajawal, Arial"; x.fillText("أو اكتب الكود", lx, y);
+    y += 106; const cfs = Math.min(80, Math.floor(80 * 7 / Math.max(7, c.length))); x.font = `800 ${cfs}px ${mono}`; x.direction = "ltr"; x.letterSpacing = Math.round(cfs / 8) + "px";
+    const w = x.measureText(c).width + 60; x.fillStyle = vip ? "#fbefc2" : "#f1ede0"; rr(x, lx - w / 2, y - 68, w, 104, 22); x.fill();
+    x.fillStyle = "#14151a"; x.fillText(c, lx + 5, y); x.letterSpacing = "0px";
+    x.fillStyle = "#6b7280"; x.font = "500 27px Tajawal, Arial"; x.fillText(APP_HOST, lx, y + 62); x.direction = "rtl";
+    }
+  }
+  x.restore(); return cv;
+}
+const IS_MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const toBlob = (cv) => new Promise((res) => cv.toBlob(res, "image/png"));
+$("grid").addEventListener("click", async (e) => {
+  const btn = e.target.closest("button[data-a]"); if (!btn) return;
+  if (btn.dataset.a === "save") return saveName(btn.parentElement.querySelector(".nm"), btn);
+  if (btn.dataset.a === "edit") return openEdit(btn.closest(".item").dataset.c);
+  const c = btn.closest(".item").dataset.c, a = btn.dataset.a, old = btn.textContent;
+  try {
+    if (a === "link") { await navigator.clipboard.writeText(link(c)); return toast("اتنسخ الرابط ✅"); }
+    if (a === "wa") {   // لو التذكرة ليها رقم موبايل بنفتح المحادثة معاه على طول (رقم مصري: 01X → 201X)، وإلا بتختار الشخص بنفسك
+      const ph = codePh.get(c) || "", d = ph.replace(/\D/g, ""), intl = d.startsWith("20") && d.length >= 12 ? d : d.startsWith("0") && d.length === 11 ? "20" + d.slice(1) : "";
+      window.open("https://wa.me/" + intl + "?text=" + encodeURIComponent(msgFor(c)), "_blank", "noopener"); return; }
+    if (a === "img") { await navigator.clipboard.write([new ClipboardItem({ "image/png": ticketCanvas(c).then(toBlob) })]); return toast("اتنسخت صورة التيكت ✅"); }
+    if (a === "share") {
+      if (!IS_MOBILE) {   // كمبيوتر: قايمة المشاركة بتنسخ الصورة مرتين (ملف + صورة) فبننسخ نسخة واحدة بس للـ paste في واتساب
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": ticketCanvas(c).then(toBlob) })]);
+        return toast("اتنسخت صورة التيكت ✅ اعمل paste في واتساب (مرة واحدة). 💬 بيبعت الرسالة بس.");
+      }
+      btn.textContent = "...";
+      const blob = await toBlob(await ticketCanvas(c)), file = new File([blob], `ticket-${c}.png`, { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: msgFor(c) }); btn.textContent = old; return; }
+      const url = URL.createObjectURL(blob), el = document.createElement("a"); el.href = url; el.download = file.name; el.click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+      btn.textContent = old; toast("المتصفح مش بيدعم المشاركة المباشرة: نزّلت الصورة. استخدم 🔗 أو 💬 للرسالة.");
+    }
+  } catch (err) { btn.textContent = old; if (!(err && err.name === "AbortError")) toast("فشلت العملية: " + err.message); }
+});
+
+// ---------- تحميل الأكواد الحقيقية (لو داخل من الأدمن) ----------
+$("sample").checked = params.has("sample");
+$("only").checked = params.get("only") === "unused";
+if (["vip", "normal"].includes(params.get("kind"))) $("kind").value = params.get("kind");
+if (!pw) {
+  $("lb-sample").style.display = "none"; $("lb-only").style.display = "none";
+  $("banner").textContent = "ده وضع المعاينة. لطباعة الأكواد الحقيقية افتح الصفحة من لوحة التحكم (بعد الدخول بكلمة السر).";
+  document.body.dataset.mode = "print"; $("m-print").classList.add("on"); render();
+} else {
+  document.body.dataset.mode = params.get("mode") === "print" ? "print" : "share";
+  const { db } = await import("./db.js");
+  const m = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js");
+  FB = { db, ...m };
+  const afterData = () => {
+    if (!(loaded.c && loaded.p)) return;
+    realLoaded = realCodes.length > 0;
+    if (!realLoaded) { $("sample").checked = true; $("lb-sample").style.display = "none"; }
+    if (!afterData.done) { afterData.done = true; setMode(document.body.dataset.page === "tickets" ? "share" : params.get("mode") === "print" ? "print" : "share"); } else refresh();
+  };
+  m.onSnapshot(m.collection(db, "vault", pw, "codes"), (snap) => {
+    realCodes = snap.docs.map((d) => d.id).sort();
+    realVip = new Set(snap.docs.filter((d) => d.data().vip === true).map((d) => d.id));
+    realSilver = new Set(snap.docs.filter((d) => d.data().vip === true && d.data().vt === "s").map((d) => d.id));
+    codeNames = new Map(snap.docs.filter((d) => d.data().name).map((d) => [d.id, d.data().name]));
+    realBk = new Set(snap.docs.filter((d) => d.data().bk === true).map((d) => d.id));
+    codePh = new Map(snap.docs.filter((d) => d.data().ph).map((d) => [d.id, d.data().ph]));
+    codeDay = new Map(snap.docs.filter((d) => d.data().day).map((d) => [d.id, d.data().day]));
+    loaded.c = true; afterData();
+  }, (e) => { $("msg").textContent = "مقدرتش أحمّل الأكواد: " + e.message; $("sempty").textContent = $("msg").textContent; });
+  // الصور: مرة واحدة (مش مستمع لحظي بيقرا كل صورة جديدة). من الكاش لو اتحمّلت من أقل من ٢٠ دقيقة، وإلا من السيرفر. زرار «حدّث المستخدم» بيجبر التحديث.
+  const PH_KEY = "t11cardsPhotosAt", PH_FRESH = 20 * 60 * 1000, photosRef = m.collection(db, "photos");
+  const applyPhotos = (snap) => {
+    usedSet = new Set(); photoByCode = new Map();
+    snap.docs.forEach((d) => { const x = d.data(); if (x.code) { usedSet.add(x.code); photoByCode.set(x.code, { id: d.id, img: x.img, name: x.name || "", n: x.n, pending: x.pending === true }); } });
+    loaded.p = true; afterData();
+  };
+  const setStamp = (t) => { const e = $("ph-stamp"); if (e) e.textContent = t ? "آخر تحديث " + new Date(t).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }) : ""; };
+  async function loadPhotos(force) {
+    let last = 0; try { last = Number(localStorage.getItem(PH_KEY)) || 0; } catch {}
+    if (!force && Date.now() - last < PH_FRESH) {
+      try { const cs = await m.getDocsFromCache(photosRef); if (cs.size) { applyPhotos(cs); setStamp(last); return; } } catch {}
+    }
+    const snap = await m.getDocs(photosRef);
+    applyPhotos(snap); last = Date.now();
+    try { localStorage.setItem(PH_KEY, String(last)); } catch {}
+    setStamp(last);
+  }
+  $("ph-refresh").onclick = async () => {
+    const b = $("ph-refresh"); b.disabled = true; b.textContent = "⏳ بيحدّث...";
+    try { await loadPhotos(true); } catch (e) { $("msg").textContent = "مقدرتش أحدّث: " + e.message; }
+    b.disabled = false; b.textContent = "🔄 حدّث المستخدم";
+  };
+  loadPhotos(false).catch((e) => { $("msg").textContent = "مقدرتش أحمّل الصور: " + e.message; });
+}
+</script>
+</body>
+</html>

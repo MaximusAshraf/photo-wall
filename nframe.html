@@ -1,0 +1,72 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>nsfw-frame</title>
+<!-- فحص الصور الحساسة (NSFWJS / MobileNetV2) في سياق منفصل (iframe) للأدمن بس. الصور مبتتبعتش لأي مكان: التحليل جوه المتصفح. -->
+<script>
+const CDN = "https://cdn.jsdelivr.net/npm/";
+const FILES = [
+  { key: "tf", url: CDN + "@tensorflow/tfjs@4.22.0/dist/tf.min.js", size: 1469843, text: "تحميل محرّك الفحص" },
+  { key: "nsfw", url: CDN + "nsfwjs@4.2.0/dist/browser/nsfwjs.min.js", size: 2705051, text: "تحميل مكتبة فحص الصور" },
+  { key: "m1", url: CDN + "nsfwjs@4.2.0/dist/models/mobilenet_v2/model.min.js", size: 106683, text: "تحميل نموذج الفحص" },
+  { key: "m2", url: CDN + "nsfwjs@4.2.0/dist/models/mobilenet_v2/group1-shard1of1.min.js", size: 3493398, text: "تحميل نموذج الفحص" },
+];
+const TOTAL = FILES.reduce((a, f) => a + f.size, 0), done = {};
+let lastPost = 0, label = "";
+function post(force) {
+  const now = Date.now(); if (!force && now - lastPost < 120) return; lastPost = now;
+  parent.postMessage({ progress: { done: Object.values(done).reduce((a, b) => a + b, 0), total: TOTAL, text: label } }, "*");
+}
+async function getBuf(f) {
+  label = f.text; post(true);
+  let cache = null;
+  try { cache = await caches.open("t11-models-v1"); const hit = await cache.match(f.url); if (hit) { const b = await hit.arrayBuffer(); done[f.key] = f.size; post(true); return b; } } catch {}
+  const resp = await fetch(f.url);
+  if (!resp.ok) throw new Error("فشل تحميل: " + f.url.split("/").pop());
+  const total = Number(resp.headers.get("content-length")) || f.size, reader = resp.body.getReader(), chunks = []; let got = 0;
+  for (;;) { const { done: fin, value } = await reader.read(); if (fin) break; chunks.push(value); got += value.length; done[f.key] = Math.min(f.size, Math.round(got / total * f.size)); post(false); }
+  const buf = new Uint8Array(got); let o = 0; for (const c of chunks) { buf.set(c, o); o += c.length; }
+  done[f.key] = f.size; post(true);
+  try { if (cache) await cache.put(f.url, new Response(buf.buffer.slice(0))); } catch {}
+  return buf.buffer;
+}
+const runScript = (buf) => new Promise((res, rej) => {
+  const s = document.createElement("script");
+  s.src = URL.createObjectURL(new Blob([buf], { type: "text/javascript" }));
+  s.onload = res; s.onerror = () => rej(new Error("فشل تشغيل مكتبة الفحص"));
+  document.head.appendChild(s);
+});
+
+let model = null, ready = null, chain = Promise.resolve();
+function init() {
+  if (!ready) {
+    ready = (async () => {
+      for (const f of FILES) await runScript(await getBuf(f));   // الترتيب مهم: tf ثم nsfwjs ثم ملفات النموذج
+      label = "تجهيز نموذج الفحص"; post(true);
+      model = await nsfwjs.load();
+      label = "جاهز"; post(true);
+    })();
+    ready.catch(() => { ready = null; });
+  }
+  return ready;
+}
+
+addEventListener("message", (ev) => {
+  const m = ev.data || {};
+  if (!m.op) return;
+  chain = chain.then(async () => {
+    try {
+      await init();
+      if (m.op === "init") return parent.postMessage({ id: m.id, ok: true }, "*");
+      if (m.op === "scan") {
+        const c = document.createElement("canvas"); c.width = c.height = 224;
+        c.getContext("2d").drawImage(m.bitmap, 0, 0, 224, 224);
+        if (m.bitmap.close) m.bitmap.close();
+        const r = await model.classify(c);
+        const p = {}; r.forEach((x) => { p[x.className] = x.probability; });
+        return parent.postMessage({ id: m.id, p }, "*");
+      }
+    } catch (e) { parent.postMessage({ id: m.id, error: String(e && e.message || e) }, "*"); }
+  });
+});
+parent.postMessage({ hello: true }, "*");
+</script>

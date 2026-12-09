@@ -1,0 +1,2605 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<!-- Sentry (Loader): بيحمّل الـSDK بس لما يحصل خطأ فعلًا، فمفيش استهلاك نت زيادة. من غير Replay ولا Tracing ولا بيانات شخصية -->
+<script>window.sentryOnLoad=function(){Sentry.init({sendDefaultPii:false,tracesSampleRate:0,replaysSessionSampleRate:0,replaysOnErrorSampleRate:0,ignoreErrors:[/ResizeObserver/,/Non-Error promise rejection/,/Load failed/,/Failed to fetch/,/NetworkError/,/The operation was aborted/,/AbortError/],beforeSend:function(e){try{if(e.request){if(e.request.url)e.request.url=String(e.request.url).split("#")[0];if(e.request.headers)delete e.request.headers.Referer}}catch(x){}return e},beforeBreadcrumb:function(b){try{if(b.data){if(b.data.from)b.data.from=String(b.data.from).split("#")[0];if(b.data.to)b.data.to=String(b.data.to).split("#")[0];if(b.data.url)b.data.url=String(b.data.url).split("#")[0]}}catch(x){}return b}})};
+if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.protocol!=="file:"){var s=document.createElement("script");s.src="https://js-de.sentry-cdn.com/c618573d28f6d62a84b8deca0725cc75.min.js";s.crossOrigin="anonymous";document.head.appendChild(s)}</script>
+
+<!-- Firebase/Google Analytics 4 + تتبع الأخطاء (ويب مفيهوش Crashlytics، فالأخطاء بتتسجل كأحداث exception) -->
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="favicon.png">
+<title>Together 11 - لوحة التحكم</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --page:#eceff3; --bg:#eef0f4; --card:#f9fafc; --fg:#1b2230; --muted:#667085; --line:#dde1e8; --on-accent:#fff;
+    --accent:#2f6fc0; --accent-2:#e3eefb; --shadow:0 1px 2px rgba(16,24,40,.05); --ok:#4c9a12; --bad:#c62828; --teal:#6fb81f; }
+  /* الوضع الغامق */
+  :root[data-mode="dark"] { --page:#11141b; --bg:#1b202b; --card:#181c26; --fg:#e8eaf0; --muted:#98a2b3; --line:#2a3141;
+    --shadow:0 1px 2px rgba(0,0,0,.35); --bad:#ef6b61; --on-accent:#fff; }
+  :root[data-mode="dark"] { --accent:#6aa8f0; --accent-2:#1b2d4c; --on-accent:#0f1626; --ok:#8fd34a; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--page); transition:background .2s; color:var(--fg); font-family:"Tajawal",system-ui,-apple-system,"Segoe UI",Arial,sans-serif; line-height:1.5; }
+  [hidden] { display:none !important; }
+
+
+  /* ---- الأكواد: توليد واستخدام ---- */
+  .cg-stats { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px; }
+  .cg-stat { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:8px 14px; min-width:92px; }
+  .cg-stat b { display:block; font-size:22px; font-weight:800; line-height:1.2; }
+  .cg-stat span { font-size:12.5px; color:var(--muted); }
+  .cg-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:12px; align-items:start; }
+  @media (min-width:1100px) { .cg-grid { grid-template-columns:1.15fr 1fr 1fr; } }
+  .cg-gen, .cg-use, .cg-set { display:flex; flex-direction:column; gap:12px; }
+  .cg-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .cg-row .switch { flex:1; }
+  .cg-step { display:grid; gap:6px; justify-items:start; }
+  .cg-lbl { font-size:13px; color:var(--muted); font-weight:700; }
+  .seg { display:inline-flex; width:fit-content; gap:0; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--bg); }
+  .seg button { border:0; border-radius:0; background:none; padding:9px 16px; font-weight:800; }
+  .seg button.on { background:var(--accent); color:var(--on-accent); }
+  .cg-qty { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .cg-qty input { width:96px; flex:none; text-align:center; font-weight:800; padding:9px 8px; }
+  .cg-go { padding:13px 18px; font-size:16px; width:100%; }
+  .cg-print { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .tk-tools { margin-top:6px; }
+  .tk-tools > summary { cursor:pointer; font-weight:800; }
+
+  /* ---- هيدر + تبويبات ---- */
+  .head { position:sticky; top:0; z-index:20; background:var(--card); border-bottom:1px solid var(--line); }
+  .head-in { max-width:1100px; margin:0 auto; padding:12px 16px 0; }
+  .brand-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .logo { height:38px; width:auto; display:block; }
+  .brand-row h1 { font-size:19px; font-weight:800; }
+  .brand-row .sp { flex:1; }
+  .modebtn { width:36px; height:36px; padding:0; font-size:17px; border-radius:10px; background:var(--bg); }
+  .themes { display:flex; gap:6px; align-items:center; }
+  .sw { width:22px; height:22px; padding:0; border-radius:50%; background:var(--c); border:2px solid var(--card); box-shadow:0 0 0 1px var(--line); }
+  .sw.on { box-shadow:0 0 0 2px var(--c); }
+  .chip { font-size:13px; font-weight:700; padding:4px 12px; border-radius:99px; background:var(--card); border:1px solid var(--line); color:var(--muted); }
+  .tabs { display:flex; gap:4px; margin-top:10px; overflow-x:auto; scrollbar-width:none; }
+  .tabs::-webkit-scrollbar { display:none; }
+  .tab { flex:none; background:none; border:0; color:var(--muted); border-radius:0; padding:10px 16px; font-size:15px;
+    border-bottom:3px solid transparent; }
+  .tab:hover { color:var(--fg); }
+  .tab.on { color:var(--accent); border-bottom-color:var(--accent); }
+
+  .wrap { max-width:1560px; margin:0 auto; padding:18px 16px 90px; }
+  .sec-title { font-size:20px; font-weight:800; margin-bottom:4px; }
+  .sec-sub { color:var(--muted); font-size:14px; margin-bottom:14px; }
+  .cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:14px; align-items:start; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; box-shadow:var(--shadow); }
+  .card h3 { font-size:16px; font-weight:800; margin-bottom:2px; }
+  .card .hint { color:var(--muted); font-size:13px; margin-bottom:12px; }
+  .stack { display:grid; gap:14px; }
+
+  /* ---- عناصر الفورم ---- */
+  input, select { font:inherit; padding:11px 14px; border-radius:12px; border:1px solid var(--line); background:var(--bg); color:var(--fg); width:100%; }
+  input:focus, select:focus { outline:2px solid var(--accent); outline-offset:-1px; }
+  button { font:inherit; font-weight:700; border:0; border-radius:12px; padding:10px 16px; cursor:pointer;
+    background:var(--bg); color:var(--fg); border:1px solid var(--line); transition:transform .08s, filter .15s; }
+  button:hover { filter:brightness(.96); }
+  button:active { transform:scale(.97); }
+  button.primary { background:var(--accent); color:var(--on-accent); border-color:var(--accent); }
+  button.danger { background:transparent; color:var(--bad); border-color:color-mix(in srgb, var(--bad) 45%, var(--line)); }
+  button.danger:hover { background:color-mix(in srgb, var(--bad) 10%, transparent); }
+  button.danger.solid { background:var(--bad); color:#fff; border-color:var(--bad); }
+  button:disabled { opacity:.45; cursor:default; }
+  .muted { color:var(--muted); font-size:14px; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:end; }
+  .row + .row { margin-top:10px; }
+  .field { display:grid; gap:5px; font-size:13px; color:var(--muted); font-weight:500; }
+  .field input, .field select { width:150px; }
+  .switch { display:flex; gap:12px; align-items:center; padding:12px 14px; border-radius:12px; background:var(--bg); cursor:pointer; font-weight:700; }
+  .switch input { width:22px; height:22px; accent-color:var(--accent); flex:none; }
+  .switch small { display:block; font-weight:400; color:var(--muted); font-size:12.5px; }
+  .statline { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .statline .chip b { color:var(--fg); }
+  .arch-h { display:flex; align-items:center; gap:10px; flex-wrap:wrap; cursor:pointer; }
+  .arch-h .arch-tg { margin-inline-start:auto; font-size:13px; color:var(--muted); }
+  .agrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(92px,1fr)); gap:8px; margin-top:14px; }
+  .aph { position:relative; aspect-ratio:1; border-radius:12px; overflow:hidden; border:3px solid transparent; cursor:pointer; background:var(--line); }
+  .aph img { width:100%; height:100%; object-fit:cover; display:block; }
+  .aph b { position:absolute; bottom:4px; right:4px; background:rgba(0,0,0,.65); color:#fff; font-size:11px; padding:1px 7px; border-radius:99px; }
+  .aph.sel { border-color:#2563eb; }
+  .aph.sel::after { content:"✓"; position:absolute; top:4px; left:4px; width:20px; height:20px; border-radius:50%; background:#2563eb; color:#fff; display:grid; place-items:center; font-size:13px; font-weight:900; }
+
+  /* ---- تبويب الشاشة: عمودين متوازنين ---- */
+  .scr-grid { display:grid; grid-template-columns:1fr; gap:14px; align-items:start; }
+  @media (min-width:820px) { .scr-grid { grid-template-columns:1.05fr 1fr; } }
+  .scr-col { display:grid; gap:14px; align-content:start; min-width:0; }
+  .scr-col .card { padding:14px 16px; }
+  .scr-h { display:flex; align-items:center; gap:8px; }
+  .scr-h h3 { margin:0; }
+  .scr-tag { font-size:12px; font-weight:700; padding:2px 10px; border-radius:99px; background:var(--bg); color:var(--muted); margin-inline-start:auto; }
+  .scr-col .hint { margin:2px 0 10px; font-size:12.5px; }
+  .sw-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .sw-grid .switch { padding:10px 11px; gap:9px; font-size:14px; }
+  .sw-grid .switch small { font-size:11.5px; }
+  .sw-auto { margin-top:8px; padding:10px 12px; }
+  .scr-sec { padding:10px 0; border-top:1px solid var(--line); }
+  .scr-sec:first-of-type { border-top:0; padding-top:4px; }
+  .scr-lbl { font-size:13px; font-weight:800; color:var(--muted); margin-bottom:6px; display:flex; align-items:center; gap:6px; }
+  .scr-sec .field input { width:110px; }
+  .scr-qr { display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  /* ---- رسالة عائمة ---- */
+  #msg { position:fixed; z-index:50; bottom:18px; left:50%; transform:translateX(-50%); background:#14151a; color:#fff; padding:12px 20px;
+    border-radius:14px; font-size:14px; font-weight:700; box-shadow:0 10px 40px rgba(0,0,0,.35); max-width:92vw; }
+  #msg:not(.show) { display:none; }
+
+  /* ---- شبكة الصور واللوحات ---- */
+  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:6px; }
+  .bar .sp { flex:1; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:8px; margin-top:8px; }
+  .board { margin-top:12px; }
+  .bh { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:6px; font-weight:800; }
+  .bh .tag { font-size:12px; padding:2px 10px; border-radius:99px; background:var(--bg); color:var(--muted); font-weight:500; }
+  .bh .tag.full { background:var(--accent-2); color:var(--accent); font-weight:700; }
+  .bh .tag.live { background:var(--accent); color:var(--on-accent); }
+  .bh .sp { flex:1; }
+  .bh button { padding:6px 12px; font-size:13px; }
+  .ph { position:relative; aspect-ratio:1; border-radius:12px; overflow:hidden; cursor:pointer; border:3px solid transparent; background:var(--line); }
+  .ph img { width:100%; height:100%; object-fit:cover; display:block; }
+  .ph b { position:absolute; bottom:4px; right:4px; background:#000a; color:#fff; font-size:12px; padding:1px 7px; border-radius:99px; }
+  .ph i { position:absolute; top:4px; right:4px; background:#7c3aed; color:#fff; font-size:11px; font-style:normal; padding:1px 6px; border-radius:99px; }
+  .ph em { position:absolute; bottom:4px; left:4px; font-style:normal; font-size:11px; background:#000a; color:#fff; padding:1px 6px; border-radius:99px; direction:ltr; }
+  .ph.sel { border-color:var(--accent); }
+  .ph.gal em { top:4px; right:4px; bottom:auto; left:auto; }
+  .ph .pinfo { position:absolute; left:0; right:0; bottom:0; padding:14px 6px 4px; background:linear-gradient(transparent, rgba(0,0,0,.72)); color:#fff; font-size:11.5px; line-height:1.3; text-align:center; pointer-events:none; }
+  .ph .pinfo .pn { display:block; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; direction:ltr; }
+  .ph .pinfo .ps { display:block; opacity:.9; direction:ltr; }
+  .ph.sel::after { content:"✓"; position:absolute; top:4px; left:4px; width:24px; height:24px; border-radius:50%;
+    background:var(--accent); color:var(--on-accent); display:grid; place-items:center; font-weight:900; }
+  .board.onscreen { outline:2px solid var(--accent); outline-offset:-1px; }
+  .tag.onair { background:var(--accent); color:var(--on-accent); font-weight:700; }
+  #live-bar { margin-bottom:14px; display:grid; gap:8px; }
+  #live-bar .lt { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; font-weight:700; }
+  #live-bar .dot { width:10px; height:10px; border-radius:50%; background:#9aa3b2; flex:none; }
+  #live-bar .dot.on { background:#2e9e5b; box-shadow:0 0 0 4px rgba(46,158,91,.2); }
+  #live-bar .pb { height:8px; border-radius:99px; background:var(--line); overflow:hidden; }
+  #live-bar .pb i { display:block; height:100%; width:0; background:var(--accent); transition:width .5s linear; }
+  /* لوحات جنب بعض: تستغل عرض الشاشة */
+  #grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,470px),1fr)); gap:14px; align-items:start; }
+  #grid .board { margin-top:0; }
+  #grid .empty { grid-column:1/-1; }
+  #grid .grid { grid-template-columns:repeat(auto-fill,minmax(74px,1fr)); gap:6px; }
+  .topgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr)); gap:14px; align-items:start; margin-bottom:14px; }
+  .topgrid #live-bar { margin-bottom:0; }
+  /* مراجعة الصور */
+  .pgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:10px; margin-top:10px; max-height:560px; overflow:auto; padding:2px; }
+  .pc { position:relative; border-radius:14px; overflow:hidden; border:3px solid transparent; background:var(--line); cursor:pointer; }
+  .pc img { display:block; width:100%; aspect-ratio:1; object-fit:cover; }
+  .pc.sel { border-color:var(--accent); }
+  .pc .n { position:absolute; top:4px; right:4px; background:#000a; color:#fff; font-size:12px; font-weight:700; padding:1px 7px; border-radius:99px; }
+  .pc .vp { position:absolute; top:4px; left:4px; background:#d4a017; color:#2b2000; font-size:11px; font-weight:800; padding:1px 7px; border-radius:99px; }
+  .pc .cd { position:absolute; bottom:34px; left:4px; right:4px; text-align:center; background:#000b; color:#fff; font-size:12px; font-weight:800; padding:2px 0; border-radius:8px; direction:ltr; }
+  .pc.flag { border-color:#c62828; box-shadow:0 0 0 2px rgba(198,40,40,.35); }
+  .pc .why { position:absolute; bottom:34px; left:4px; right:4px; text-align:center; background:#c62828; color:#fff; font-size:11px; font-weight:800; padding:3px 4px; border-radius:8px; line-height:1.3; }
+  .pc .sc { position:absolute; top:4px; left:4px; background:#2e9e5b; color:#fff; font-size:11px; font-weight:800; padding:1px 7px; border-radius:99px; }
+  .pc .sc.wait { background:#6b7280; }
+  .pc .act .fl { background:var(--card); color:#c62828; flex:0 0 38px; }
+  .pc .act { display:flex; }
+  .pc .act button { flex:1; border-radius:0; border:0; padding:7px 0; font-size:15px; }
+  .pc .act .ok { background:var(--accent); color:var(--on-accent); }
+  .pc .act .no { background:var(--card); color:var(--bad); }
+  /* مساحة التخزين + مجموعات المعرض + عارض الصورة */
+  .pbar { height:12px; border-radius:99px; background:var(--line); overflow:hidden; margin:8px 0; }
+  .pbar i { display:block; height:100%; width:0; background:#2e9e5b; transition:width .4s, background .3s; }
+  .gh { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:18px 0 6px; font-weight:800; }
+  .gh small { color:var(--muted); font-weight:500; }
+  .gh .sp { flex:1; }
+  .gh button { padding:5px 12px; font-size:13px; }
+  .ph .zoom { position:absolute; top:4px; left:4px; width:28px; height:28px; padding:0; border-radius:50%; background:#000a; color:#fff; border:0; display:flex; align-items:center; justify-content:center; z-index:2; }
+  .ph .zoom svg { width:16px; height:16px; display:block; }
+  .ph.sel::after { left:auto; right:4px; top:30px; }
+  #gal-lb { position:fixed; inset:0; z-index:80; background:rgba(8,12,24,.985); display:flex; flex-direction:column; }
+  #gal-lb .lb-top { display:flex; gap:8px; align-items:center; padding:10px 14px; color:#e6e9f2; flex-wrap:wrap; }
+  #gal-lb .lb-top .sp { flex:1; }
+  #gal-lb .lb-top button { padding:7px 14px; }
+  #gal-lb .lb-main { flex:1; min-height:0; display:flex; align-items:center; gap:8px; padding:0 8px 14px; }
+  #gal-lb .lb-main > button { flex:none; width:44px; height:64px; padding:0; font-size:26px; border-radius:14px; }
+  #gal-lb .lbs { flex:1; min-width:0; height:100%; overflow:auto; display:grid; place-items:center; }
+  #gal-lb .lbw { position:relative; line-height:0; max-width:100%; max-height:100%; }
+  #gal-lb .lbw img { max-width:100%; max-height:calc(100vh - 150px); border-radius:10px; cursor:zoom-in; }
+  #gal-lb .lbw.zoom img { max-width:none; max-height:none; cursor:zoom-out; }
+  #gal-lb .fb { position:absolute; border:2px solid #ffd54a; border-radius:6px; box-shadow:0 0 0 1px rgba(0,0,0,.5); pointer-events:none; }
+  .lg { display:grid; grid-template-columns:150px 110px 1fr; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); font-size:14px; align-items:baseline; }
+  .lg:last-child { border-bottom:0; }
+  .lg .tm { color:var(--muted); direction:ltr; text-align:right; font-size:13px; }
+  .lg .wh { font-weight:800; color:var(--accent); }
+  .lg .dd { color:var(--muted); }
+  @media (max-width:640px) { .lg { grid-template-columns:1fr; gap:2px; } .lg .tm { text-align:right; } }
+  /* ---- تبويب معرض اليوم: عمود جانبي (رفع/مساحة/بحث) + عمود الصور ---- */
+  .gal-head { display:flex; align-items:flex-start; gap:14px; flex-wrap:wrap; margin-bottom:14px; }
+  .gal-head > div { flex:1; min-width:240px; }
+  .gal-sw { min-width:270px; background:var(--card); border:1px solid var(--line); }
+  .galwrap { display:grid; grid-template-columns:390px minmax(0,1fr); gap:16px; align-items:start; }
+  .galside { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; position:sticky; top:112px; min-width:0; }
+  .galside > * { min-width:0; }
+  #gal-log, #gal-log > div { min-width:0; }
+  #gal-log > div > span:first-child { max-width:100%; }
+  .galside .card { padding:16px; }
+  .galmain { min-width:0; }
+  .galtool { position:sticky; top:96px; z-index:6; display:flex; flex-wrap:wrap; gap:8px; align-items:center; background:var(--page); padding:8px 0 10px; border-bottom:1px solid var(--line); margin-bottom:6px; }
+  .galtool .sp { flex:1; }
+  /* ---- تفاصيل الرفع (مصغّر على الجنب / مكبّر) ---- */
+  .up-head { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+  .up-head .sp, .up-title .sp { flex:1; }
+  .up-head button, .up-title button { padding:5px 12px; font-size:13px; }
+  .up-stats { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .up-stats span { background:var(--bg); border:1px solid var(--line); border-radius:99px; padding:2px 10px; font-size:12.5px; font-weight:700; color:var(--fg); }
+  #up-panel { position:fixed; inset:0; z-index:75; display:flex; align-items:center; justify-content:center; padding:20px; }
+  .up-back { position:absolute; inset:0; background:rgba(8,12,24,.62); }
+  .up-box { position:relative; width:min(900px,100%); max-height:calc(100vh - 40px); overflow:auto; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px 20px; box-shadow:0 20px 60px rgba(0,0,0,.45); }
+  .up-title { display:flex; align-items:center; gap:8px; font-size:19px; font-weight:800; margin-bottom:12px; }
+  #up-slot .up-head { display:none; }
+  /* وضع الميديا (/media): رفع صور المعرض بس */
+  html.media nav.tabs, html.media #count, html.media #who, html.media #adm-name, html.media #btn-setup,
+  html.media [data-panel="gallery"] .gal-sw, html.media [data-panel="gallery"] .gal-head > .q,
+  html.media #gal-store, html.media #gal-min, html.media .galside > .card:not(#gal-up-card),
+  html.media #btn-gal-old, html.media #btn-gal-conv, html.media #btn-gal-all, html.media #btn-gal-none, html.media #btn-gal-del,
+  html.media [data-panel="gallery"] .danger-zone, html.media #lb-del { display:none !important; }
+  #up-slot .up-bar { height:18px !important; }
+  #up-slot #gal-now { font-size:16px; }
+  #up-slot .up-stats span { font-size:14px; padding:4px 12px; }
+  #up-slot #gal-log { max-height:calc(100vh - 330px) !important; font-size:14.5px; gap:6px !important; margin-top:14px !important; }
+  .gal-info { display:inline-flex; gap:10px; align-items:center; font-size:13.5px; color:var(--muted); font-weight:700; }
+  .gal-info label { display:inline-flex; gap:5px; align-items:center; cursor:pointer; color:var(--fg); }
+  .gal-info input { width:16px; height:16px; }
+  .galtool button { padding:7px 12px; font-size:14px; }
+  .dropz { display:grid; gap:4px; place-items:center; text-align:center; border:2px dashed var(--line); border-radius:14px; padding:24px 12px; cursor:pointer; background:var(--bg); transition:border-color .15s, background .15s; margin-top:8px; }
+  .dropz:hover, .dropz.over { border-color:var(--accent); background:var(--accent-2); }
+  .dropz b { font-size:15px; } .dropz small { color:var(--muted); }
+  details.adv { margin:10px 0; }
+  details summary { cursor:pointer; font-weight:700; color:var(--muted); padding:4px 0; }
+  details[open] > summary { color:var(--fg); }
+  details.danger-zone summary { color:var(--bad); font-weight:800; }
+  #gal-grid .grid { grid-template-columns:repeat(auto-fill,minmax(108px,1fr)); }
+  @media (max-width:1000px) { .galwrap { grid-template-columns:1fr; } .galside { position:static; } .galtool { top:0; position:static; } }
+  /* علامات الاستفهام (شرح كل قسم) */
+  .q { width:22px; height:22px; min-width:22px; padding:0 0 1px !important; border-radius:50%; font:800 14px/1 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+    background:var(--accent-2); color:var(--accent); border:1px solid var(--line); display:inline-flex; align-items:center; justify-content:center; text-align:center; vertical-align:middle; margin-inline-start:6px; cursor:help; }
+  .q:hover { filter:brightness(.95); }
+  .sec-title .q { width:24px; height:24px; }
+  #qpop { position:fixed; z-index:95; max-width:min(360px,92vw); background:#14151a; color:#fff; padding:12px 14px; border-radius:12px; font-size:13.5px; font-weight:500; line-height:1.75;
+    box-shadow:0 12px 40px rgba(0,0,0,.4); white-space:pre-line; }
+  #qpop::before { content:""; }
+  #rj-modal { position:fixed; inset:0; z-index:90; background:rgba(8,12,24,.7); display:grid; place-items:center; padding:16px; }
+  .rj-box { width:min(100%,460px); background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:16px; padding:18px; display:grid; gap:10px; box-shadow:0 20px 60px rgba(0,0,0,.45); }
+  #rj-pills { display:flex; flex-wrap:wrap; gap:6px; }
+  #rj-pills button { padding:6px 12px; font-size:13px; border-radius:99px; }
+  #rj-pills button.on { background:var(--accent); color:var(--on-accent); border-color:var(--accent); }
+  .empty { text-align:center; color:var(--muted); padding:50px 10px; }
+  .danger-zone { margin-top:26px; border:1px dashed color-mix(in srgb, var(--bad) 40%, var(--line)); border-radius:16px; padding:16px; }
+  .danger-zone h3 { color:var(--bad); }
+
+  #qr-modal { display:none; position:fixed; inset:0; z-index:60; background:#000d; place-items:center; cursor:pointer; }
+  #qr-modal.on { display:grid; }
+  .qrbox { background:#fff; padding:8px; border-radius:12px; flex:none; }
+
+  /* ---- الدخول ---- */
+  #login { max-width:400px; margin:12vh auto; display:grid; gap:12px; }
+  #login h1 { font-size:22px; }
+  #panel { display:none; }
+  .link { background:none; border:0; color:var(--muted); text-decoration:underline; padding:4px; font-weight:400; }
+</style>
+<script src="links.js"></script>
+</head>
+<body>
+<script>
+  (function () {
+    var t = "teal", m = null;
+    try { t = localStorage.getItem("t11theme") || "teal"; m = localStorage.getItem("t11mode"); } catch (e) {}
+    if (!m) m = (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+    document.documentElement.dataset.theme = t;
+    document.documentElement.dataset.mode = m;
+  })();
+</script>
+
+<div id="login" class="card">
+  <img class="logo" style="height:92px;margin:0 auto" src="logo.png" alt="Together 11">
+  <h1>لوحة التحكم</h1>
+  <input id="adm-name" type="text" maxlength="24" placeholder="اسمك (بيتسجل في سجل النشاط)" autocomplete="nickname">
+  <input id="pw" type="password" placeholder="كلمة السر" autocomplete="current-password">
+  <button id="btn-login" class="primary">دخول</button>
+  <button id="btn-setup" class="link">أول مرة؟ اعمل كلمة سر</button>
+  <div id="login-msg" class="muted"></div>
+</div>
+
+<div id="panel">
+  <div class="head"><div class="head-in">
+    <div class="brand-row">
+      <img class="logo" src="logo.png" alt="Together 11">
+      <h1>Together 11</h1>
+      <span class="sp"></span>
+      <button id="mode" class="modebtn" aria-label="فاتح / غامق" title="فاتح / غامق"></button>
+      <button id="who" class="chip" title="غيّر اسمك" style="cursor:pointer"></button>
+      <span id="count" class="chip"></span>
+    </div>
+    <nav class="tabs">
+      <button class="tab on" data-tab="photos">الصور</button>
+      <button class="tab" data-tab="archive">📦 الأرشيف</button>
+      <button class="tab" data-tab="screen">الشاشة</button>
+      <button class="tab" data-tab="codes">الأكواد والكروت</button>
+      <button class="tab" data-tab="gallery">معرض اليوم</button>
+      <button class="tab" data-tab="export">التصدير والبوستر</button>
+      <button class="tab" data-tab="log">سجل النشاط</button>
+      <button class="tab" data-tab="demo">تجريبي</button>
+    </nav>
+  </div></div>
+
+  <div class="wrap">
+
+    <!-- ===== الصور ===== -->
+    <section data-panel="photos">
+      <div class="gal-head">
+        <div>
+          <div class="sec-title">الصور <button class="q" type="button" aria-label="شرح" data-help="الصفحة دي بتتحكم في صور الحاضرين اللي بتظهر على شاشة العرض (الحائط).
+الصور بتتجمع في لوحات، كل لوحة فيها العدد اللي إنت محدده، والشاشة بتبدّل بينهم.
+من هنا: تراجع الصور الجديدة وتوافق أو ترفض، تتحكم في اللوحة المعروضة دلوقتي، وتحذف أي صورة.">?</button></div>
+          <div class="sec-sub" style="margin-bottom:0">راجع الصور الجديدة، اتحكم في اللي معروض على الشاشة، وحدّد الصور اللي عايز تحذفها.</div>
+        </div>
+      </div>
+
+      <div class="galwrap">
+        <aside class="galside">
+          <div id="live-bar" class="card">
+            <h3>📺 الشاشة الآن <button class="q" type="button" aria-label="شرح" data-help="بتوريك اللوحة اللي معروضة على شاشة العرض دلوقتي وإمتى هتتبدل باللوحة اللي بعدها.
+• &quot;الشاشة متصلة&quot; معناها إن شاشة العرض مفتوحة وباعتة إشارة.
+• +10 ث و+30 ث: بيأجّلوا التبديل عن اللوحة الحالية.
+• تثبيت: الشاشة تفضل على اللوحة دي ومتتبدلش (حتى لو جت صور جديدة) لحد ما تلغي التثبيت.
+• من عنوان أي لوحة تحت دوس &quot;اعرضها الآن&quot; عشان الشاشة تقلب عليها فورًا.">?</button></h3>
+            <div id="live-info"></div>
+            <div class="row" style="margin:0">
+              <button id="btn-ext10">+10 ث وقت</button>
+              <button id="btn-ext30">+30 ث وقت</button>
+              <button id="btn-pin">📌 تثبيت اللوحة المعروضة</button>
+            </div>
+          </div>
+
+          <div id="mod" class="card">
+            <h3>🛡 وضع المراجعة <button class="q" type="button" aria-label="شرح" data-help="بيحدد إيه اللي يحصل لما حد يصوّر نفسه:
+• فوري: الصورة بتظهر على الشاشة على طول.
+• موافقة تلقائية بعد تأخير: الصورة بتستنى المدة اللي تحددها (مثلًا 60 ثانية) وبعدها تنزل لوحدها، وإنت في الوقت ده تقدر ترفضها أو توافق عليها بدري. صاحب الصورة بيشوف عدّاد بنفس المدة.
+• يدوي فقط: الصورة مبتنزلش إلا لما توافق عليها.
+
+🔔 صوت التنبيه بيرن لما صورة جديدة توصل للمراجعة. &quot;تقليل الصوت&quot; بيخلّيه صوت واحد كل 10 ثواني لو الصور كتير عشان ميزعجش.">?</button></h3>
+            <div class="row" style="margin-top:8px">
+              <label class="field">وضع المراجعة
+                <select id="rv-mode" style="width:100%"><option value="instant">فوري (بدون مراجعة)</option><option value="delay">موافقة تلقائية بعد تأخير</option><option value="manual">يدوي فقط</option></select></label>
+              <label class="field" id="rv-delay-wrap">التأخير (ثانية)
+                <input id="rv-delay" type="number" min="1" max="3600" value="60" style="width:110px"></label>
+              <button id="rv-save" class="primary">حفظ</button>
+            </div>
+            <div class="muted" id="rv-hint" style="margin-top:6px"></div>
+            <div class="row" style="margin-top:8px">
+              <label class="switch" style="padding:8px 12px"><input type="checkbox" id="snd-on" checked><span>🔔 صوت تنبيه<small>لما صورة جديدة توصل للمراجعة</small></span></label>
+              <label class="switch" style="padding:8px 12px"><input type="checkbox" id="snd-quiet" checked><span>تقليل الصوت لو الصور كتير<small>صوت واحد كل شوية بدل كل صورة</small></span></label>
+              <button id="snd-test">جرّب الصوت</button>
+            </div>
+          </div>
+
+          <div id="scan-card" class="card">
+            <h3>🧪 فحص المحتوى (تجريبي) <button class="q" type="button" aria-label="شرح" data-help="بيفحص كل صورة جديدة أوتوماتيك جوه متصفحك (الصور مبتتبعتش لأي مكان) ويدوّر على:&#10;• صور حساسة/إباحية (نموذج NSFWJS)&#10;• إشارة يد غلط (الصباع الأوسط) من حالة أصابع اليد&#10;الصورة المشبوهة بتتعلّم ⚠️ بإطار أحمر في طابور المراجعة ومبتنزلش الشاشة أبدًا إلا لما توافق عليها بإيدك، حتى في الموافقة التلقائية.&#10;&#10;• الحساسية: صارم يعلّم أكتر (إنذارات كاذبة أكتر)، متساهل يعلّم أقل.&#10;• اللي ما اتفحصتش تستنى: الصورة مبتنزلش قبل ما تتفحص (أأمن، بس لو الأدمن مقفول مفيش صور بتنزل بالوقت).&#10;• 🚩: علّم أي صورة يدويًا لو الفحص فاتها.&#10;⚠️ ده مساعد مش ضمان: بيغلط في الاتجاهين، وعينك هي الأخيرة. وبيشتغل بس والأدمن مفتوح.">?</button></h3>
+            <label class="switch"><input type="checkbox" id="scan-on"><span>فحص الصور الجديدة<small id="scan-st">مقفول</small></span></label>
+            <div class="row" style="margin-top:8px">
+              <label class="field">الحساسية
+                <select id="scan-sens"><option value="strict">صارم (يعلّم أكتر)</option><option value="normal">عادي</option><option value="lenient">متساهل (يعلّم أقل)</option></select></label>
+            </div>
+            <label class="switch" style="margin-top:8px"><input type="checkbox" id="scan-hold" checked><span>اللي ما اتفحصتش تستنى<small>الصورة مبتنزلش الشاشة قبل ما تتفحص</small></span></label>
+            <div id="scan-prog" hidden style="margin-top:10px">
+              <div class="pbar"><i id="scan-bar"></i></div>
+              <div id="scan-ptxt" class="muted"></div>
+            </div>
+            <div id="scan-warn" class="muted" style="margin-top:8px"></div>
+            <div class="row" style="margin-top:8px"><button id="scan-run">افحص الصور اللي ما اتفحصتش (<span id="scan-n">0</span>)</button></div>
+          </div>
+        </aside>
+
+        <div class="galmain">
+          <div id="queue" class="card" style="margin-bottom:12px">
+            <div class="bar" style="margin:0">
+              <h3 style="margin:0">طابور المراجعة <button class="q" type="button" aria-label="شرح" data-help="هنا الصور اللي لسه مظهرتش على الشاشة.
+• ✓ موافقة: الصورة تنزل الشاشة فورًا.
+• ✗ رفض: الصورة تتحذف وصاحبها يقدر يصوّر تاني.
+• تقدر تحدد كذا صورة وتوافق أو ترفض مرة واحدة.
+• الصورة اللي عليها عدّاد هتنزل لوحدها لما يخلص.
+الصور الجديدة بتظهر هنا من غير ما تعمل refresh.">?</button></h3><span id="mod-count" class="chip"></span><span class="sp"></span>
+            </div>
+            <div id="mod-empty" class="muted" style="margin-top:8px"></div>
+            <div id="mod-body" hidden>
+              <div class="bar" style="margin-top:10px">
+                <button id="p-all">تحديد الكل</button><button id="p-none">إلغاء</button><span class="sp"></span>
+                <button id="p-ok" class="primary" disabled>✓ موافقة على المحدد</button>
+                <button id="p-ok-all">✓ موافقة على الكل</button>
+                <button id="p-rej" class="danger" disabled>✗ رفض المحدد</button>
+              </div>
+              <div id="p-grid" class="pgrid"></div>
+            </div>
+          </div>
+
+          <div class="galtool">
+            <b>لوحات الصور</b> <button class="q" type="button" aria-label="شرح" data-help="كل مربع كبير هنا لوحة بتظهر على الشاشة بالتبديل.
+• دوس على أي صورة عشان تحددها، وبعدها &quot;حذف المحدد&quot;.
+• &quot;تحديد اللوحة&quot; بيحدد كل صورها، و&quot;تحميل PNG&quot; بينزّلها كصورة واحدة.
+• &quot;📺 اعرضها الآن&quot; بيخلّي الشاشة تعرضها فورًا.
+• الصور المعلّمة VIP أو تجريبي واضحة بالشارة.">?</button>
+            <span class="sp"></span>
+            <button id="btn-all">تحديد الكل</button>
+            <button id="btn-none">إلغاء التحديد</button>
+            <button id="btn-vip-on" disabled title="يحوّل الصور المحددة لـ VIP: بتظهر في نص الشاشة بإطار ذهبي وحركة دخول">تحويل المحدد لـ VIP</button>
+            <button id="btn-vip-off" disabled title="يشيل الـ VIP من الصور المحددة">إلغاء VIP</button>
+            <button id="btn-rot90" disabled title="يلف الصور المحددة ربع لفة مع عقارب الساعة (دوس تاني لو محتاجة لفة كمان)">↻ لف المحدد</button>
+            <button id="btn-del" class="danger" disabled>حذف المحدد</button>
+          </div>
+          <div id="grid"></div>
+          <details class="danger-zone">
+            <summary>⚠️ منطقة الخطر <button class="q" type="button" aria-label="شرح" data-help="&quot;مسح الكل&quot; بيحذف كل صور الحائط ويبدأ الترقيم من 1. الأكواد بتفضل صالحة وبتتحرر. مفيش رجوع، فاستخدمه بس لما تبدأ إيفنت جديد.">?</button></summary>
+            <div class="muted" style="margin:8px 0 10px">بيمسح كل الصور ويبدأ الترقيم من 1 (الأكواد بتفضل صالحة وبتتحرر).</div>
+            <button id="btn-reset" class="danger solid">مسح الكل والبدء من الأول</button>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== الشاشة ===== -->
+    <section data-panel="screen" hidden>
+      <div class="sec-title">الشاشة <button class="q" type="button" aria-label="شرح" data-help="تحكم لحظي في شاشة العرض وصفحات التطبيق. أي تغيير هنا بيوصل فورًا من غير ما حد يحدّث الصفحة.">?</button></div>
+      <div class="sec-sub">تحكم لحظي في شاشة العرض وصفحات التطبيق.</div>
+      <div class="scr-grid">
+
+        <div class="scr-col">
+          <div class="card">
+            <div class="scr-h"><h3>📱 صفحات التطبيق</h3><span class="scr-tag">فتح / قفل</span></div>
+            <div class="hint">المقفول بيظهر للجمهور «قريبًا».</div>
+            <div class="sw-grid">
+              <label class="switch"><input type="checkbox" id="app-cap"><span>📸 صوّر نفسك<small>رفع الصور</small></span></label>
+              <label class="switch"><input type="checkbox" id="app-find"><span>🔍 دوّر على صورك<small>بحث بالسيلفي</small></span></label>
+              <label class="switch"><input type="checkbox" id="app-shiar"><span>🎵 الشعار<small>كامل مرة واحدة</small></span></label>
+              <label class="switch"><input type="checkbox" id="app-mat"><span>🔔 مواد المحطات<small>QR + رنّة الساعة</small></span></label>
+            </div>
+            <label class="switch sw-auto"><input type="checkbox" id="app-auto"><span>⏰ فتح الكل تلقائيًا يوم Together<small>الشعار ٢٧ نوفمبر ٨ الصبح · صوّر نفسك السبت ٢٨ ٨ الصبح · المواد بعد يوم ٢٨ · دوّر على صورك مبتتفتحش تلقائي (افتحها بنفسك بعد رفع الصور). شيل العلامة لو عايز تفتح بنفسك بس.</small></span></label>
+          </div>
+
+          <div class="card">
+            <div class="scr-h"><h3>📦 أرشفة صور اليوم</h3></div>
+            <div class="hint">بتشيل صور اليوم من الشاشة في <b>جروب لوحده</b> (تبويب «الأرشيف»). الصور مش بتتمسح وبتفضل ظاهرة لأصحابها.</div>
+            <div id="arch-info" class="statline" style="margin-top:0"></div>
+            <label class="switch" style="margin-top:10px;padding:8px 12px"><input type="checkbox" id="arch-kv" checked><span>⭐ خلّي صور VIP على الشاشة<small>الأرشفة تشيل كل الصور إلا الـ VIP (ذهبي وفضي)، وهي تفضل معروضة مع صور اليوم الجديد.</small></span></label>
+            <div class="row" style="margin-top:12px">
+              <button id="btn-archive" class="primary" style="flex:1">📦 أرشفة وابدأ يوم جديد</button>
+              <button id="btn-unarchive">↩︎ رجّع آخر جروب</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="scr-col">
+          <div class="card">
+            <div class="scr-h"><h3>🖥️ عرض الشاشة</h3></div>
+            <div class="scr-sec">
+              <div class="scr-lbl">عدد الصور في اللوحة <button class="q" type="button" aria-label="شرح" data-help="كل لوحة على الشاشة بتعرض العدد ده من الصور. كبّره لو الشاشة عملاقة والحضور كتير، وصغّره لو عايز كل صورة تبان أكبر. الحد من 1 لـ 500.">?</button></div>
+              <div class="row">
+                <label class="field"><input id="board-size" type="number" min="1" max="500" value="50" aria-label="عدد الصور"></label>
+                <button id="btn-size" class="primary">حفظ</button>
+              </div>
+              <div id="stats" class="statline" style="margin-top:8px"></div>
+            </div>
+            <div class="scr-sec">
+              <div class="scr-lbl">سرعة تبديل اللوحات <button class="q" type="button" aria-label="شرح" data-help="• كل (ثانية): كل كام ثانية الشاشة تقلب على اللوحة اللي بعدها.
+• انتظار بعد صورة جديدة: لما حد يصوّر، الشاشة بتفضل على اللوحة اللي فيها صورته المدة دي (عشان يلاقيها) وبعدها ترجع تبدّل.">?</button></div>
+              <div class="row">
+                <label class="field">كل (ثانية) <input id="rot-sec" type="number" min="2" max="600" value="10"></label>
+                <label class="field">انتظار بعد صورة (ث) <input id="idle-sec" type="number" min="0" max="3600" value="30"></label>
+                <button id="btn-rot" class="primary">حفظ</button>
+              </div>
+            </div>
+            <div class="scr-sec">
+              <div class="scr-lbl">تحديث الشاشة عن بعد <button class="q" type="button" aria-label="شرح" data-help="بيعمل تحديث (reload) فوري لشاشة العرض من بعيد. مفيد بعد أي تحديث للموقع أو لو الشاشة هنجت. ملوش تأثير على الصور.">?</button></div>
+              <button id="btn-reload">🔄 تحديث الشاشة</button>
+            </div>
+          </div>
+
+          <div class="card scr-qr">
+            <div id="qr" class="qrbox"></div>
+            <div style="flex:1; min-width:170px">
+              <div class="scr-h"><h3>QR صفحة التصوير</h3><button class="q" type="button" aria-label="شرح" data-help="ده الـ QR اللي الحاضرين بيمسحوه بكاميرا موبايلهم عشان يفتحوا صفحة التصوير. &quot;تكبير للعرض&quot; بيفتحه بحجم كبير تعرضه على الشاشة أو تصوّره.">?</button></div>
+              <div id="qr-link" class="muted" style="direction:ltr; text-align:right; word-break:break-all; margin:4px 0 10px; font-size:12.5px"></div>
+              <button id="btn-qr-big">تكبير للعرض</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+      <div id="qr-modal"><div id="qr-big" class="qrbox" style="padding:24px; border-radius:20px"></div></div>
+    </section>
+
+    <!-- ===== الأكواد والكروت ===== -->
+    <section data-panel="codes" hidden>
+      <div class="sec-title">الأكواد والكروت <button class="q" type="button" aria-label="شرح" data-help="الأكواد بتخلّي كل شخص يصوّر مرة واحدة بس، بكود مطبوع على كارت فيه QR. من هنا: تولّد أكواد، تطبع كروت، تفعّل إلزام الكود، وتعمل أكواد VIP.">?</button></div>
+      <div class="sec-sub">كل كارت فيه كود مرة واحدة وQR بيفتح التصوير بالكود جاهز.</div>
+      <div class="cg-stats" id="cg-stats"></div>
+
+      <div class="cg-grid">
+        <div class="card cg-gen">
+          <h3>① ولّد تيكتات جديدة <button class="q" type="button" aria-label="شرح" data-help="بيعمل تيكتات (كروت بكود وQR) جديدة بتتضاف على الموجود. اختار النوع والعدد وبعدين دوس توليد. VIP: صاحبه صورته بتدخل الشاشة بحركة مميزة وبتتحط في نص الصورة الكبيرة بإطار ذهبي.">?</button></h3>
+          <div class="cg-step"><span class="cg-lbl">النوع</span>
+            <div class="seg" id="gen-type"><button type="button" class="on" data-t="normal">عادي</button><button type="button" data-t="vip">VIP ذهبي 🥇</button><button type="button" data-t="vipS">VIP فضي 🥈</button></div></div>
+          <div class="cg-step"><span class="cg-lbl">العدد</span>
+            <div class="cg-qty">
+              <div class="seg" id="gen-quick"><button type="button" data-n="10">10</button><button type="button" data-n="25">25</button><button type="button" data-n="50">50</button><button type="button" data-n="100" class="on">100</button><button type="button" data-n="200">200</button></div>
+              <input id="code-count" type="number" min="1" max="1000" value="100" aria-label="عدد التيكتات"></div></div>
+          <button id="btn-gen" class="primary cg-go">ولّد 100 تيكت عادي</button>
+          <div id="codes-msg" class="statline" style="color:var(--muted); font-size:14px"></div>
+          <details class="cg-restore" style="margin-top:12px;border-top:1px dashed var(--line,#d7dfee);padding-top:10px">
+            <summary style="cursor:pointer;font-weight:800">♻️ رجّع تذاكر اتمسحت بالغلط</summary>
+            <div class="hint" style="margin-top:6px">الصق الأكواد أو اللينكات، أو اختار ملف الـ HTML اللي اتصدّر قبل كده (زي tickets-vip.html). نوع التذكرة (ذهبي/فضي/عادي) والاسم بيتاخدوا من الملف، ولو لصقت أكواد بس بيتاخد «النوع» اللي فوق. نفس الكود بيرجع زي ما هو، فاللينكات والـ QR القديمة تفضل شغالة.</div>
+            <textarea id="rs-text" rows="3" dir="ltr" placeholder="FURZVE&#10;https://example.github.io/photo-wall/?c=SGEXY4" style="width:100%;margin-top:6px"></textarea>
+            <input id="rs-file" type="file" accept=".html,.htm,.txt" style="margin-top:6px">
+            <button id="btn-restore" class="primary cg-go" style="margin-top:8px">رجّع التذاكر</button>
+            <div id="rs-msg" class="statline" style="color:var(--muted); font-size:14px"></div>
+          </details>
+        </div>
+
+        <div class="card cg-use">
+          <h3>② اعرض، سمّي، وشارك <button class="q" type="button" aria-label="شرح" data-help="شاشة الكروت فيها وضعين: مشاركة (تسمّي صاحب كل تيكت وتبعته صورة + رابط على واتساب أو أي تطبيق) وطباعة (صفحات A4 بأعمدة وصفوف وخطوط قص). التيكت المستخدم شكله بيتغير وبتظهر عليه صورة صاحبه.">?</button></h3>
+          <div class="hint">كل التيكتات بتصميمها: سمّي صاحبها وابعتها، أو اطبعها ورقي.</div>
+          <button id="btn-tickets-table" class="primary cg-go">📋 جدول التذاكر (بحث، تعديل، مشاركة)</button>
+          <button id="btn-tickets" class="cg-go">🎟️ شاشة الكروت (تصميم وطباعة)</button>
+          <div class="cg-print"><span class="cg-lbl">طباعة سريعة</span>
+            <button id="btn-cards-unused">الغير مستخدمة</button><button id="btn-cards">الكل</button><button id="btn-cards-vip">VIP فقط</button></div>
+        </div>
+        <div class="card cg-set">
+          <h3>③ استيراد حجوزات (كود الحجز) <button class="q" type="button" aria-label="شرح" data-help="الصق صفوف من الإكسل (Names + token + day). كل كود حجز بيتحوّل لتذكرة بتشتغل مرة واحدة، والضيف يلصق لينك الحجز أو كود الحجز أو صورة الـQR في تبويب التصوير. الأكواد اللي موجودة قبل كده بتتخطى.">؟</button></h3>
+          <div class="hint">انسخ أعمدة الإكسل (الأسماء + كود الحجز + اليوم) والصقها هنا.</div>
+          <label id="bk-drop" style="display:block;border:2px dashed #94a3b8;border-radius:12px;padding:12px;text-align:center;font-weight:700;cursor:pointer;margin-bottom:8px">📄 اسحب ملف الإكسل (xlsx / csv) هنا أو دوس لاختياره<input type="file" id="bk-file" accept=".xlsx,.xls,.csv" hidden></label>
+          <textarea id="bk-text" rows="5" style="width:100%;direction:ltr;font-size:12px" placeholder="الاسم&#9;اليوم&#9;كود الحجز"></textarea>
+          <button id="btn-bk" class="primary cg-go">استورد الحجوزات</button>
+          <div id="bk-msg" class="statline" style="color:var(--muted); font-size:14px"></div>
+        </div>
+        <div class="card cg-set">
+          <h3>④ إعدادات وتصدير</h3>
+          <div class="cg-row">
+            <label class="switch"><input type="checkbox" id="codes-on">
+              <span>إلزام الكود للتصوير<small>لو مفتوح، محدش يصوّر من غير كود</small></span></label>
+          </div>
+          <div class="cg-row"><span class="cg-lbl">الكروت</span><button id="btn-cards-preview">🎨 تصميم الكروت</button></div>
+          <div class="cg-row"><span class="cg-lbl">الأكواد</span><button id="btn-csv">تحميل CSV</button><button id="btn-copy">نسخ الأكواد</button><button id="btn-code-clear" class="danger">مسح الغير مستخدمة</button></div>
+        </div>
+      </div>
+
+      <div class="danger-zone">
+        <h3>منطقة الخطر <button class="q" type="button" aria-label="شرح" data-help="بيمسح كل الأكواد (المستخدمة والمتاحة)، فالكروت المطبوعة تبطل تشتغل. الصور نفسها مش بتتمسح. استخدمه بس لو عايز تبدأ بأكواد جديدة.">?</button></h3>
+        <div class="muted" style="margin-bottom:10px">بيمسح كل الأكواد (المستخدمة والمتاحة) وكل الكروت المطبوعة هتبطل تشتغل. الصور نفسها مش بتتمسح.</div>
+        <button id="btn-code-clear-all" class="danger solid">مسح كل الأكواد (المستخدمة وغير المستخدمة)</button>
+      </div>
+    </section>
+
+    <!-- ===== معرض اليوم ===== -->
+    <section data-panel="gallery" hidden>
+      <div class="gal-head">
+        <div>
+          <div class="sec-title">معرض اليوم <button class="q" type="button" aria-label="شرح" data-help="معرض بصور الإيفنت اللي إنت بترفعها (غير سيلفي الحاضرين). الحاضر يصوّر سيلفي في صفحة &quot;لاقي صورك&quot; وبتطلعله الصور اللي هو ظاهر فيها بنسبة تطابق، حتى وسط الجروبات الكبيرة.">?</button></div>
+          <div class="sec-sub" style="margin-bottom:0">ارفع صور الإيفنت (حتى الجروبات الكبيرة)، والزائر يصوّر سيلفي ويلاقي صوره فيها بنسبة تطابق.</div>
+        </div>
+        <label class="switch gal-sw"><input type="checkbox" id="gal-on">
+          <span>البحث للزوار<small id="gal-on-s">مقفول (الصفحة بتقول "قريبًا")</small></span></label>
+        <button class="q" type="button" aria-label="شرح" data-help="مفتاح تشغيل صفحة &quot;لاقي صورك&quot; للزوار. شغّله لما تخلّص رفع الصور. وهو مقفول الصفحة بتقول &quot;قريبًا&quot;. الزائر مش بيشوف المعرض كله، بس الصور اللي هو ظاهر فيها.">?</button>
+      </div>
+
+      <div class="galwrap">
+        <!-- العمود الجانبي: رفع + مساحة + إعدادات البحث -->
+        <aside class="galside">
+          <div class="card" id="gal-up-card">
+            <h3>⬆️ رفع صور <button class="q" type="button" aria-label="شرح" data-help="اختار أو اسحب صور الإيفنت (حتى 4K). كل صورة بتتصغّر وتتضغط، وبيتحلل فيها كل الوشوش ويتحسب لكل وش بصمة عشان البحث. الصورة الأصلية مش بتتخزن.
+أول مرة بيحمّل نماذج التعرف (حوالي 37MB) وبيتخزنوا في المتصفح.
+&quot;دقة كشف الوشوش&quot;: كل ما كانت أعلى لقط وشوش أصغر لكن الرفع أبطأ.">?</button></h3>
+            <label class="dropz" id="dropz" for="gal-files"><b>اسحب الصور هنا أو دوس للاختيار</b><small>ممكن تختار صور كتير مرة واحدة (حتى 4K)</small></label>
+            <input id="gal-files" type="file" accept="image/*" multiple hidden>
+            <div id="gal-sel-est" class="muted" style="margin-top:8px"></div>
+            <details class="adv">
+              <summary>⚙️ إعدادات الرفع (المقاس والجودة ودقة الكشف)</summary>
+              <div class="row" style="margin-top:8px">
+                <label class="field">وضع الضغط
+                  <select id="gal-mode"><option value="smart" selected>ذكي (حد أقصى للحجم)</option><option value="manual">يدوي (المقاس والجودة)</option></select></label>
+                <label class="field" id="gal-max-f">الحد الأقصى (KB)
+                  <input id="gal-max" type="number" min="100" max="600" step="50" value="400" list="gal-max-list"><datalist id="gal-max-list"><option value="100"><option value="200"><option value="300"><option value="400"><option value="500"><option value="600"></datalist></label>
+                <div class="hint" id="gal-max-hint" style="flex-basis:100%;margin:0">تقدر تكتب من 100 لـ 600KB. لو الحد صغير لدرجة تبوّظ الصورة (جودة أقل من ~0.70)، الحد بيتمدّ تلقائي (لحد الضعف أو ~620KB) عشان تفضل مقبولة، وبيتكتب ده في سجل الرفع.</div>
+                <label class="field" id="gal-smax-f">أقصى مقاس (عادي)
+                  <select id="gal-smax"><option value="1280">1280px</option><option value="1600" selected>1600px (مقترح)</option><option value="2000">2000px</option></select></label>
+                <label class="switch" id="up-auto-f" style="flex-basis:100%;padding:8px 12px"><input type="checkbox" id="up-auto" checked><span>فتح تفاصيل الرفع تلقائيًا<small>لما الرفع يبدأ بتفتح شاشة التفاصيل، ولما يخلص بترجع مصغّرة على الجنب. تقدر تكبّر وتصغّر في أي وقت.</small></span></label>
+                <label class="switch" id="gal-adapt-f" style="flex-basis:100%;padding:8px 12px"><input type="checkbox" id="gal-adapt" checked><span>رفع الجودة للصور كتيرة الوشوش<small>المقاس الأساسي 1600px، وبيزيد تلقائي لحد 2000px للصور اللي فيها وشوش كتيرة أو صغيرة (والحد يزيد لحد +20%)</small></span></label>
+                <label class="field">المقاس
+                  <select id="gal-side"><option value="1280">1280px (أصغر)</option><option value="1600" selected>1600px (مقترح)</option><option value="2000">2000px (أكبر)</option></select></label>
+                <label class="field">الجودة
+                  <select id="gal-q"><option value="0.65">0.65</option><option value="0.75" selected>0.75</option><option value="0.85">0.85</option></select></label>
+                <label class="field">دقة كشف الوشوش
+                  <select id="gal-level"><option value="fast">سريع</option><option value="normal">عادي</option><option value="precise" selected>دقيق (أبطأ، مقترح)</option><option value="ultra">أقصى دقة (بطيء جدًا)</option></select></label>
+                <label class="field">علامة اللوجوهات
+                  <select id="gal-wm"><option value="tr" selected>أعلى يمين (لوجوهات التنظيم)</option><option value="tl">أعلى شمال</option><option value="br">أسفل يمين</option><option value="bl">أسفل شمال</option><option value="off">من غير علامة</option></select></label>
+              </div>
+              <div class="hint" style="margin:8px 0 0">الصور الأصلية بتتصغّر وتتضغط في المتصفح والتعرف على الوشوش بيتم على الأصل. أول مرة بيحمّل نماذج التعرف (~37MB) وبيظهر شريط تقدم.<br><b id="ver-badge" style="color:var(--accent)">نسخة التعرف: ArcFace v3</b></div>
+            </details>
+            <button id="btn-gal-up" class="primary" style="width:100%">ابدأ الرفع</button>
+            <div id="up-home">
+            <div id="gal-prog" hidden style="margin-top:12px">
+              <div class="up-head"><b>تقدم الرفع</b><span class="sp"></span><button type="button" id="up-toggle" title="عرض تفاصيل الرفع بشكل أكبر">⤢ تفاصيل</button></div>
+              <div class="up-bar" style="height:10px;border-radius:99px;background:var(--line);overflow:hidden"><i id="gal-bar" style="display:block;height:100%;width:0;background:var(--accent);transition:width .3s"></i></div>
+              <div id="gal-now" class="muted" style="margin-top:6px;font-weight:700;color:var(--fg)"></div>
+              <div id="up-stats" class="up-stats"></div>
+            </div>
+            <div id="gal-log" class="muted" style="margin-top:10px; display:grid; gap:4px; max-height:220px; overflow:auto"></div>
+            </div>
+          </div>
+
+          <div id="gal-store" class="card">
+            <h3>💾 مساحة التخزين <small class="muted" style="font-weight:500">(تقدير)</small> <button class="q" type="button" aria-label="شرح" data-help="تقدير للمساحة المستخدمة من الـ1 GB المجانية (بتتشارك بين صور الحائط والمعرض) وعدد الصور اللي تقدر ترفعها كمان بمتوسط أحجام اللي اترفع. مش قراءة رسمية من Firebase، فسيب هامش أمان. &quot;الحد&quot; هو الرقم اللي بتشتغل عليه.">?</button></h3>
+            <div class="pbar"><i id="st-bar"></i></div>
+            <div id="st-chips" class="statline" style="margin-top:0"></div>
+            <details class="adv">
+              <summary>تفاصيل والحد</summary>
+              <div id="st-more" class="statline" style="margin-top:8px"></div>
+              <div class="row" style="margin-top:10px">
+                <label class="field">الحد اللي بشتغل عليه (MB)
+                  <input id="st-cap" type="number" min="100" max="1024" value="900"></label>
+              </div>
+              <div class="hint" style="margin:8px 0 0">الخطة المجانية 1 GB (≈1024 MB) والمساحة بتتشارك مع صور الحائط. ده تقدير من أحجام الصور اللي الأدمن عارفها مش قراءة رسمية من Firebase، فسيب هامش أمان.</div>
+            </details>
+          </div>
+
+          <div class="card">
+            <h3>🔎 إعدادات البحث <button class="q" type="button" aria-label="شرح" data-help="&quot;حد أدنى للتطابق&quot; هو أقل نسبة شبه تظهر بيها صورة للزائر. لو رفعته النتايج أقل وأدق، ولو نزّلته نتايج أكتر بس ممكن يظهر ناس غلط. الافتراضي 50%. شغّل البحث بالمفتاح اللي فوق بعد ما تخلّص رفع الصور.">?</button></h3>
+            <div class="row" style="margin-top:6px">
+              <label class="field">حد أدنى للتطابق %
+                <input id="gal-min" type="number" min="30" max="95" value="50"></label>
+              <button id="btn-gal-min">حفظ</button>
+            </div>
+            <div class="row">
+              <button id="btn-gal-link">نسخ رابط البحث</button>
+              <a href="find.html" target="_blank"><button>فتح الصفحة</button></a>
+            </div>
+            <div class="hint" style="margin:8px 0 0">شغّل البحث (المفتاح فوق) لما تخلّص رفع الصور. الزائر مش بيشوف المعرض كله، بس صوره المطابقة.</div>
+          </div>
+        </aside>
+
+        <!-- العمود الرئيسي: الصور -->
+        <div class="galmain">
+          <div class="galtool">
+            <b>صور المعرض</b> <button class="q" type="button" aria-label="شرح" data-help="كل الصور اللي اترفعت للمعرض. &quot;تجميع&quot; بيقسمها باليوم أو بالساعة حسب وقت الرفع. دوس 🔍 (أو دبل كليك) تفتح الصورة بالتفصيل. &quot;تحديد القديمة&quot; بيحدد الصور اللي بصمتها من نموذج قديم ومحتاجة تتعاد.">?</button>
+            <span id="gal-stats" class="statline" style="margin:0"></span>
+            <label class="field" style="display:flex;flex-direction:row;align-items:center;gap:6px">تجميع
+              <select id="gal-group" style="width:auto"><option value="none">من غير تجميع</option><option value="day">باليوم</option><option value="hour">بالساعة</option></select></label>
+            <span class="gal-info" title="إظهار بيانات تحت كل صورة">إظهار:
+              <label><input type="checkbox" id="gi-name"> الاسم</label>
+              <label><input type="checkbox" id="gi-dim"> المقاس (الأبعاد)</label>
+              <label><input type="checkbox" id="gi-size"> الحجم</label></span>
+            <span class="sp"></span>
+            <button id="btn-gal-old" title="الصور اللي اتفهرست بالنموذج القديم ومش هتظهر في البحث">تحديد القديمة</button>
+            <button id="btn-gal-conv" title="بيحوّل بصمات الفهرس للصيغة الأصغر (بنفس الدقة) عشان يقل النقل على الموبايلات. مفيش صور بتتمسح">⚡ تصغير الفهرس</button>
+            <button id="btn-gal-all">تحديد الكل</button>
+            <button id="btn-gal-none">إلغاء التحديد</button>
+            <button id="btn-gal-del" class="danger" disabled>حذف المحدد</button>
+          </div>
+          <div id="gal-grid"></div>
+          <div id="gal-msg" class="muted" style="margin-top:10px"></div>
+          <details class="danger-zone">
+            <summary>⚠️ منطقة الخطر <button class="q" type="button" aria-label="شرح" data-help="بيمسح كل صور المعرض وفهرس الوشوش. صور الحائط والأكواد مش بتتأثر. مفيش رجوع.">?</button></summary>
+            <div class="muted" style="margin:8px 0 10px">بيمسح كل صور المعرض وفهرس الوشوش. صور الحائط والأكواد مش بتتأثر.</div>
+            <button id="btn-gal-clear" class="danger solid">مسح المعرض كله</button>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== الأرشيف ===== -->
+    <section data-panel="archive" hidden>
+      <div class="sec-title">📦 الأرشيف</div>
+      <div class="sec-sub">كل مرة تدوس «أرشفة» بيتعمل <b>جروب لوحده</b> (لليوم ده). افتح أي جروب تراجع صوره، تصدّرها PNG، وتمسح اللي تحب.</div>
+      <div id="arch-stats" class="statline"></div>
+      <div class="card" style="margin-top:12px">
+        <div class="row">
+          <label class="field">مقاس التصدير
+            <select id="arch-preset">
+              <option value="mobile">موبايل (1080×1920)</option>
+              <option value="laptop">لابتوب (1920×1080)</option>
+              <option value="uhd">4K (3840×2160)</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div id="arch-groups"></div>
+    </section>
+
+    <!-- ===== التصدير والبوستر ===== -->
+    <section data-panel="export" hidden>
+      <div class="sec-title">التصدير والبوستر <button class="q" type="button" aria-label="شرح" data-help="تنزيل الصورة المجمعة بتاعة الحائط بمقاس مناسب للموبايل أو اللابتوب أو 4K، وبوستر QR جاهز للطباعة.">?</button></div>
+      <div class="sec-sub">حمّل الصورة المجمعة بمقاس مناسب للموبايل أو اللابتوب.</div>
+      <div class="cols">
+        <div class="card">
+          <h3>تصدير الصورة المجمعة <button class="q" type="button" aria-label="شرح" data-help="بيعمل صورة واحدة كبيرة (PNG) فيها كل الصور بالمقاس اللي تختاره. لو عايز لوحة واحدة بس، دوس &quot;تحميل PNG&quot; من عنوانها في تبويب الصور.">?</button></h3>
+          <div class="hint">لتصدير لوحة واحدة دوس "تحميل PNG" في عنوانها (تبويب الصور).</div>
+          <div class="row">
+            <label class="field">المقاس
+              <select id="exp-preset">
+                <option value="mobile">موبايل (1080×1920)</option>
+                <option value="laptop">لابتوب (1920×1080)</option>
+                <option value="uhd">4K (3840×2160)</option>
+              </select>
+            </label>
+            <button id="btn-exp-all" class="primary">كل الصور في صورة واحدة</button>
+          </div>
+        </div>
+        <div class="card" style="grid-column:1/-1">
+          <h3>📱 بوستات ميديا <button class="q" type="button" aria-label="شرح" data-help="بيعمل بوستات 4:5 (1080×1350) مناسبة لإنستجرام وفيسبوك على الموبايل: غلاف فيه كل الصور، وبعده صور كل واحدة فيها عدد ثابت عشان الوشوش تبان. بياخد كل الصور الظاهرة من اليومين (مع المؤرشف)، من غير التجريبي ولا المستنية مراجعة ولا المشبوهة. الـVIP الأول.">?</button></h3>
+          <div class="hint">غلاف فيه كل الصور + بوستات فيها عدد ثابت من الصور، بمقاس 1080×1350. دوس على أي بوست عشان تنزّله لوحده.</div>
+          <div class="row" style="flex-wrap:wrap">
+            <label class="field">صور في كل بوست
+              <select id="md-per"><option value="25">25 (5×5)</option><option value="36" selected>36 (6×6) مقترح</option><option value="49">49 (7×7)</option></select>
+            </label>
+            <label class="field">العنوان<input id="md-title" value="أصحاب الساعة الحادية عشر" maxlength="40"></label>
+            <label class="pm" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="md-cover" checked> الغلاف (كل الصور)</label>
+            <button id="btn-md" class="primary">اعمل البوستات</button>
+            <button id="btn-md-all" disabled>⬇️ نزّل الكل</button>
+          </div>
+          <div id="md-out" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:12px"></div>
+        </div>
+        <div class="card">
+          <h3>بوستر QR عام <button class="q" type="button" aria-label="شرح" data-help="بوستر A4 فيه QR صفحة التصوير تطبعه وتعلقه في المكان، من غير أكواد. لو عايز كروت بأكواد فرادى استخدم تبويب الأكواد.">?</button></h3>
+          <div class="hint">بوستر A4 فيه QR التصوير للطباعة (من غير أكواد).</div>
+          <a href="poster.html" target="_blank"><button>فتح البوستر</button></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== سجل النشاط ===== -->
+    <section data-panel="log" hidden>
+      <div class="sec-title">سجل النشاط <button class="q" type="button" aria-label="شرح" data-help="سجل بكل اللي حصل في لوحة التحكم ومين عمله: الرفع، الموافقة، الرفض، الحذف وغيره. الاسم بيتكتب عند الدخول بالأمانة (مش بيتحقق منه). تقدر تفلتر بالشخص.">?</button></div>
+      <div class="sec-sub">مين عمل إيه: الرفع والموافقة والرفض والحذف. الاسم بيتكتب عند الدخول (بالأمانة، مش بيتحقق منه).</div>
+      <div class="bar">
+        <label class="field" style="display:flex;flex-direction:row;align-items:center;gap:6px">الشخص <select id="log-who" style="width:auto"><option value="">الكل</option></select></label>
+        <span id="log-count" class="chip"></span>
+      </div>
+      <div id="log-list" class="card" style="padding:6px 14px"></div>
+    </section>
+
+    <!-- ===== تجريبي ===== -->
+    <section data-panel="demo" hidden>
+      <div class="sec-title">صور تجريبية <button class="q" type="button" aria-label="شرح" data-help="أدوات للتجربة قبل الإيفنت: ضيف صور وهمية (عادية أو VIP) تشوف بيها الشاشة والحركة، وبعدها امسحها بضغطة واحدة. الصور التجريبية معلّمة &quot;تجريبي&quot; ومبتتحسبش على الأكواد.">?</button></div>
+      <div class="sec-sub">عشان تجرب الشاشة والحركة قبل الإيفنت. بتتحذف بسهولة.</div>
+      <div class="card" style="max-width:640px">
+        <div class="row">
+          <label class="field" style="width:110px">العدد <input id="demo-count" type="number" min="1" max="700" value="20"></label>
+          <label class="field" style="width:130px">كل كام صورة VIP <input id="demo-vip" type="number" min="0" max="50" value="0" title="0 = من غير VIP"></label>
+          <label class="field" style="width:130px">كل كام ثانية <input id="demo-sec" type="number" min="0.5" step="0.5" value="3"></label>
+          <button id="btn-demo-start" class="primary">ابدأ الإضافة</button>
+          <button id="btn-demo-stop" disabled>إيقاف</button>
+        </div>
+        <div class="row">
+          <button id="btn-demo-vip" class="primary" title="بتضيف صورة VIP واحدة فورًا بحركة الدخول المميزة">+ ضيف صورة VIP تجريبية</button>
+          <button id="btn-demo-one">+ ضيف صورة عادية</button>
+        </div>
+        <div class="row"><button id="btn-demo-clear" class="danger">حذف كل الصور التجريبية</button></div>
+        <div id="demo-msg" class="muted" style="margin-top:10px"></div>
+      </div>
+    </section>
+
+  </div>
+  <div id="msg"></div>
+</div>
+<div id="rj-modal" hidden>
+  <div class="rj-box">
+    <h3 id="rj-title" style="margin:0">رفض صورة</h3>
+    <div class="muted" style="font-size:13px">سبب الرفض <b>اختياري</b>: بيظهر لصاحب الصورة. تقدر ترفض من غير سبب.</div>
+    <div id="rj-pills"></div>
+    <input id="rj-text" maxlength="140" placeholder="أو اكتب سبب بنفسك...">
+    <div class="row" style="margin:0"><button id="rj-ok" class="danger solid">رفض</button><button id="rj-no">إلغاء</button></div>
+  </div>
+</div>
+<div id="up-panel" hidden>
+  <div class="up-back" id="up-back"></div>
+  <div class="up-box"><div class="up-title">⬆️ تفاصيل الرفع <span class="sp"></span><button type="button" id="up-collapse">⤡ تصغير</button></div><div id="up-slot"></div></div>
+</div>
+<div id="gal-lb" hidden>
+  <div class="lb-top"><b id="lb-meta"></b><span class="sp"></span>
+    <button id="lb-faces">🔲 مربعات الوشوش</button><button id="lb-del" class="danger">🗑 حذف</button><button id="lb-close">✕ إغلاق</button></div>
+  <div class="lb-main"><button id="lb-next" aria-label="التالي">‹</button><div class="lbs"><div class="lbw" id="lbw"><img id="lb-img" alt=""><div id="lb-boxes"></div></div></div><button id="lb-prev" aria-label="السابق">›</button></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script type="module">
+import { db } from "./db.js";
+import { collection, query, orderBy, limit, onSnapshot, doc, setDoc, getDoc, getDocFromCache, writeBatch, serverTimestamp, runTransaction, deleteField, Bytes }
+  from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import * as FACES from "./faces.js?v=arc4";
+import * as MOD from "./modscan.js?v=3";   // ?v= بيجبر المتصفح يجيب نسخة جديدة (من غير كاش قديم)
+
+const $ = (id) => document.getElementById(id);
+const tokenRef = doc(db, "adminTokens", "t");
+let wallFrom = 0, archives = [];
+let pw = null, photos = [], allPhotos = [], pendingList = [], selected = new Set(), psel = new Set(), started = false;
+// الصورة "ظاهرة" على الشاشة لو اتوافق عليها، أو لو ليها مدة موافقة تلقائية (delay) وعدّت
+const dueOf = (p) => (p.pending === true && p.delay > 0 && p.t && p.t.toMillis ? p.t.toMillis() + p.delay * 1000 : null);
+let scanOn = false, scanSens = "normal", scanHold = true;
+// مشبوهة (من الفحص الآلي أو علامة يدوية) ولسه الأدمن مارضيش عنها: مبتظهرش على الشاشة
+const flagged = (p) => !!(p.mod && p.mod.f === true && p.mod.ok !== true);
+const blocked = (p) => flagged(p) && (scanOn || p.mod.by === "manual");
+const isVisible = (p) => {
+  if (blocked(p)) return false;
+  if (p.pending !== true) return true;
+  const du = dueOf(p);
+  if (du === null || Date.now() < du) return false;
+  if (scanOn && scanHold && !p.mod) return false;   // لسه ما اتفحصتش
+  return true;
+};
+
+// أي كتابة أدمن = batch فيها token بكلمة السر + العمليات نفسها
+async function adminBatch(build) {
+  const b = writeBatch(db);
+  b.set(tokenRef, { pw, t: serverTimestamp() });
+  build(b);
+  await b.commit();
+}
+const chunks = (arr, n) => Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n));
+
+function say(id, text, bad) { const e = $(id); e.textContent = text; e.style.color = bad ? "#e5484d" : "inherit"; }
+
+// اسم الأدمن (بالأمانة): بيتسجل مع كل عملية
+const MEDIA = false;   // رابط فريق الميديا: رفع المعرض بس
+const PWKEY = MEDIA ? "t11mpw" : "t11pw";
+if (MEDIA) { document.documentElement.classList.add("media"); document.title = "Together 11 · رفع صور الميديا"; }
+let adminName = "";
+try { adminName = (localStorage.getItem("t11name") || "").trim(); } catch {}
+$("adm-name").value = adminName;
+function setWho() { $("who").textContent = "👤 " + adminName; }
+function logAct(act, d) {
+  if (!pw || !adminName) return;
+  setDoc(doc(collection(db, "vault", pw, "log")), { who: adminName, act, d: String(d || "").slice(0, 200), t: serverTimestamp() }).catch(() => {});
+}
+const numsOf = (ids) => { const n = ids.map((id) => allPhotos.find((p) => p.id === id)?.n).filter((x) => x != null).sort((a, b) => a - b); return n.length ? "#" + n.slice(0, 8).join(", #") + (n.length > 8 ? ` و${n.length - 8} كمان` : "") : ""; };
+async function login(p) {
+  const nm = MEDIA ? "ميديا" : $("adm-name").value.trim();
+  if (!nm) { say("login-msg", "اكتب اسمك الأول (بيتسجل في سجل النشاط).", true); return; }
+  adminName = nm; if (!MEDIA) try { localStorage.setItem("t11name", nm); } catch {}
+  pw = p;
+  try {
+    await adminBatch((b) => MEDIA ? b.set(doc(db, "meta", "mediaPing"), { t: serverTimestamp() }) : b.set(doc(db, "meta", "control"), { ping: serverTimestamp() }, { merge: true }));
+  } catch (e) {
+    pw = null;
+    say("login-msg", e.code === "permission-denied" ? "كلمة السر غلط (أو لسه متعملتش)." : "مشكلة في الاتصال: " + e.message, true);
+    return;
+  }
+  try { sessionStorage.setItem(PWKEY, p); } catch {}
+  if (MEDIA) { $("login").style.display = "none"; $("panel").style.display = "block"; window.t11OpenTab && window.t11OpenTab("gallery"); loadGallery(); return; }
+  { const nx = new URLSearchParams(location.search).get("next"); if (nx && /^\/(?![\/\\])\S*$/.test(nx)) { setWho(); logAct("login", "دخل لوحة التحكم"); location.replace(nx); return; } }   // رجوع للمكان اللي كان بيتفتح قبل الدخول (مسار داخلي بس)
+  $("login").style.display = "none"; $("panel").style.display = "block";
+  setWho(); logAct("login", "دخل لوحة التحكم");
+  start();
+}
+
+{ const nx = new URLSearchParams(location.search).get("next"); if (nx && /^\/(?![\/\\])\S*$/.test(nx)) say("login-msg", "سجّل الدخول الأول وهنرجّعك لـ " + decodeURIComponent(nx).split("?")[0] + " ✅"); }
+$("btn-login").onclick = () => login($("pw").value);
+$("who").onclick = () => {
+  const n = (prompt("اسمك (بيتسجل في سجل النشاط):", adminName) || "").trim().slice(0, 24);
+  if (!n || n === adminName) return;
+  const old = adminName; adminName = n; try { localStorage.setItem("t11name", n); } catch {}
+  setWho(); logAct("rename", `${old} ← ${n}`);
+};
+$("pw").onkeydown = (e) => { if (e.key === "Enter") login($("pw").value); };
+$("btn-setup").onclick = async () => {
+  const p = $("pw").value;
+  if (p.length < 4) return say("login-msg", "اكتب كلمة سر (٤ حروف على الأقل) في الخانة الأول.", true);
+  try {
+    await setDoc(doc(db, "secrets", "admin"), { pass: p });
+    say("login-msg", "تم! دوس \"دخول\".");
+  } catch (e) {
+    say("login-msg", "كلمة السر معمولة قبل كده. اكتبها وادخل.", true);
+  }
+};
+
+let boardSize = 50;
+
+function start() {
+  if (started) return; started = true;
+  // رابط صفحة التصوير + QR (الـ QR والأرقام بتظهر هنا بس، مش على الشاشة)
+  const url = capLink();
+  $("qr-link").textContent = url;
+  new QRCode($("qr"), { text: url, width: 130, height: 130, correctLevel: QRCode.CorrectLevel.M });
+  $("btn-qr-big").onclick = () => {
+    $("qr-big").textContent = "";
+    new QRCode($("qr-big"), { text: url, width: Math.min(innerWidth, innerHeight) * 0.7, height: Math.min(innerWidth, innerHeight) * 0.7, correctLevel: QRCode.CorrectLevel.M });
+    $("qr-modal").classList.add("on");
+  };
+  $("qr-modal").onclick = () => $("qr-modal").classList.remove("on");
+
+  onSnapshot(doc(db, "meta", "control"), (s) => {
+    const d = s.data() || {};
+    const n = Number(d.boardSize);
+    if (n >= 1) { boardSize = n; if (document.activeElement !== $("board-size")) $("board-size").value = n; draw(); }
+    { const wf = Number(d.wallFrom) || 0, ar = Array.isArray(d.archives) ? d.archives : [], sig = JSON.stringify(ar);
+      const changed = wf !== wallFrom || sig !== JSON.stringify(archives);
+      wallFrom = wf; archives = ar;
+      if (changed) { if (allPhotos.length) { resplit(); draw(); drawPending(); } updateArch(); drawArchive(); } }
+    $("app-mat").checked = d.appMat === true; $("app-auto").checked = d.appAuto !== false;
+    $("app-cap").checked = d.appCap === true; $("app-find").checked = d.appFind === true; $("app-shiar").checked = d.appShiar === true;
+    if (!gatesSynced) { gatesSynced = true; getDoc(doc(db, "meta", "gates")).then((g) => { if (!g.exists()) adminBatch((b) => b.set(doc(db, "meta", "gates"), gatesNow())).catch(() => {}); }).catch(() => {}); }
+    $("codes-on").checked = d.codesRequired === true;
+    $("gal-on").checked = d.galleryOn === true; galOnText();
+    if (d.boardSec >= 2 && document.activeElement !== $("rot-sec")) $("rot-sec").value = d.boardSec;
+    if (d.idleSec >= 0 && d.idleSec !== undefined && document.activeElement !== $("idle-sec")) $("idle-sec").value = d.idleSec;
+    { const was = scanOn + "|" + scanHold;
+      scanOn = d.scanOn === true; scanSens = d.scanSens || "normal"; scanHold = d.scanHold !== false;
+      if (document.activeElement !== $("scan-sens")) $("scan-sens").value = scanSens;
+      $("scan-on").checked = scanOn; $("scan-hold").checked = scanHold; updateScanUI();
+      if (scanOn) { warmScanner(); enqueueScans(); }
+      if (was !== scanOn + "|" + scanHold && allPhotos.length) { resplit(); draw(); drawPending(); } }
+    rvMode = d.reviewMode || (d.autoApprove === false ? "manual" : "instant");
+    rvDelay = Number(d.reviewDelaySec ?? 60);
+    if (document.activeElement !== $("rv-mode")) $("rv-mode").value = rvMode;
+    if (document.activeElement !== $("rv-delay")) $("rv-delay").value = rvDelay;
+    $("rv-delay-wrap").style.display = $("rv-mode").value === "delay" ? "" : "none";
+    drawPending();
+    ctlPinned = d.pinned === true;
+    $("btn-pin").textContent = ctlPinned ? "▶️ إلغاء التثبيت (كمّل التبديل)" : "📌 تثبيت اللوحة المعروضة";
+    $("btn-pin").classList.toggle("primary", ctlPinned);
+    if (d.galleryMin >= 30 && document.activeElement !== $("gal-min")) $("gal-min").value = d.galleryMin;
+  });
+  onSnapshot(doc(db, "meta", "wall"), (s) => {
+    const d = s.data({ serverTimestamps: "estimate" });
+    wall = d ? { ...d, tms: d.t?.toMillis?.() ?? Date.now() } : null;
+    renderWall();
+  });
+  try {
+    onSnapshot(query(collection(db, "vault", pw, "log"), orderBy("t", "desc"), limit(300)), (snap) => {
+      logs = snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }));
+      drawLog();
+    });
+  } catch {}
+  loadGallery();
+  onSnapshot(query(collection(db, "photos"), orderBy("n")), (snap) => {
+    allPhotos = snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }));
+    resplit();
+    notifyNew();
+    if (typeof drawStore === "function") try { drawStore(); } catch {}
+    draw(); drawPending();
+    notifyFlagged(); enqueueScans();
+  });
+  // قائمة الأكواد (مسارها فيه كلمة السر فمحدش غير الأدمن يقراها)
+  try {
+    onSnapshot(collection(db, "vault", pw, "codes"), (snap) => {
+      codes = snap.docs.map((d) => d.id).sort();
+      bkSet = new Set(snap.docs.filter((d) => d.data().bk).map((d) => d.id));
+      phSet = new Set(snap.docs.filter((d) => d.data().ph).map((d) => d.id));
+      vipSet = new Set(snap.docs.filter((d) => d.data().vip === true).map((d) => d.id));
+      codeNames = new Map(snap.docs.filter((d) => d.data().name).map((d) => [d.id, d.data().name]));
+      drawCodes();
+    }, (e) => say("codes-msg", "مقدرتش أقرا الأكواد: " + e.message, true));
+  } catch (e) { say("codes-msg", "كلمة السر فيها رمز مش مدعوم في الأكواد (/).", true); }
+}
+
+// ---------- الأكواد ----------
+let codes = [], vipSet = new Set(), codeNames = new Map(), bkSet = new Set(), phSet = new Set();
+const usedCodes = () => new Set(allPhotos.filter((p) => p.code).map((p) => p.code));
+function drawCodes() {
+  const used = usedCodes();
+  const usedN = codes.filter((c) => used.has(c)).length, vipN = vipSet.size, resN = codes.filter((c) => !used.has(c) && codeNames.has(c)).length;
+  $("cg-stats").innerHTML = codes.length
+    ? [["الكل", codes.length], ["متاحة", codes.length - usedN - resN], ["محجوزة", resN], ["مستخدمة", usedN], ["VIP", vipN]].map(([t, n]) => `<div class="cg-stat"><b>${n}</b><span>${t}</span></div>`).join("")
+    : '<div class="muted">لسه مفيش تيكتات. اختار النوع والعدد تحت ودوس "ولّد".</div>';
+}
+const ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // من غير 0/O/1/I عشان متتلخبطش
+const randCode = () => [...crypto.getRandomValues(new Uint32Array(6))].map((x) => ALPHA[x % 32]).join("");
+const codeLink = (c) => capLink(c);
+
+// أبواب صفحات التطبيق بتتكتب كمان في مستند صغير (meta/gates) عشان تطبيق الحضور يسمع له هو بس
+const gatesNow = () => ({ appCap: $("app-cap").checked, appFind: $("app-find").checked, appShiar: $("app-shiar").checked, appMat: $("app-mat").checked, appAuto: $("app-auto").checked });
+let gatesSynced = false;
+[["app-cap", "appCap", "صوّر نفسك"], ["app-find", "appFind", "دوّر على صورك"], ["app-shiar", "appShiar", "الشعار"], ["app-mat", "appMat", "مواد المحطات"]].forEach(([id, key, nm]) => {
+  $(id).onchange = async (e) => {
+    const on = e.target.checked;
+    try {
+      await adminBatch((b) => { b.set(doc(db, "meta", "control"), { [key]: on }, { merge: true }); b.set(doc(db, "meta", "gates"), gatesNow()); });
+      say("msg", on ? `«${nm}» اتفتحت للجمهور ✅` : `«${nm}» اتقفلت (قريبًا) ✅`);
+    } catch (err) { e.target.checked = !on; say("msg", "فشل: " + err.message, true); }
+  };
+});
+$("app-auto").onchange = async (e) => {
+  const on = e.target.checked;
+  try {
+    await adminBatch((b) => { b.set(doc(db, "meta", "control"), { appAuto: on }, { merge: true }); b.set(doc(db, "meta", "gates"), gatesNow()); });
+    say("msg", on ? "هتتفتح كل الصفحات تلقائيًا يوم Together ✅" : "الفتح التلقائي اتقفل: هتفتحها بنفسك ✅");
+  } catch (err) { e.target.checked = !on; say("msg", "فشل: " + err.message, true); }
+};
+$("codes-on").onchange = async (e) => {
+  const on = e.target.checked;
+  try {
+    await adminBatch((b) => b.set(doc(db, "meta", "control"), { codesRequired: on }, { merge: true }));
+    say("msg", on ? "إلزام الكود شغال: محدش يصوّر من غير كود ✅" : "إلزام الكود مقفول: أي حد يقدر يصوّر ✅");
+  } catch (err) { e.target.checked = !on; say("msg", "فشل: " + err.message, true); }
+};
+
+/* ملف إكسل/CSV: بيتقرا هنا في المتصفح (مبيترفعش لأي مكان) ويتحوّل لصفوف في المربع، وبعدها «استورد» */
+async function bkLoadFile(f) {
+  if (!f) return;
+  say("bk-msg", "بنقرا الملف…");
+  try {
+    if (!window.XLSX) await new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; sc.onload = res; sc.onerror = () => rej(new Error("تعذّر تحميل قارئ الإكسل (محتاج نت)")); document.head.appendChild(sc); });
+    const wb = XLSX.read(await f.arrayBuffer(), { type: "array" }), out = []; let skipped = 0, sheets = 0;
+    for (const name of wb.SheetNames) {
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: false, defval: "" });
+      const hi = rows.findIndex((r) => r.some((c) => /^(token|كود الحجز)$/i.test(String(c).trim())));
+      if (hi < 0) continue; sheets++;
+      const h = rows[hi].map((c) => String(c).trim().toLowerCase()), ti = Math.max(h.indexOf("token"), h.indexOf("كود الحجز")), si = h.indexOf("status"), di = h.indexOf("day");
+      const dayHint = /sat|سبت/i.test(name) ? "Saturday" : /fri|جمع/i.test(name) ? "Friday" : "";
+      for (const r of rows.slice(hi + 1)) {
+        if (!String(r[ti] || "").trim()) continue;
+        if (si >= 0 && String(r[si]).trim() && !/^approved$/i.test(String(r[si]).trim())) { skipped++; continue; }   // بنستورد المقبول بس
+        const line = r.map((c) => String(c).trim()); if (di >= 0 && !line[di] && dayHint) line[di] = dayHint; else if (di < 0 && dayHint) line.push(dayHint);
+        out.push(line.join("\t"));
+      }
+    }
+    if (!sheets) return say("bk-msg", "مالقيتش عمود «كود الحجز» (أو token) في الملف.", true);
+    $("bk-text").value = out.join("\n");
+    say("bk-msg", `اتقرا ${out.length} حجز من ${sheets} شيت${skipped ? ` (اتخطّى ${skipped} مش مقبول)` : ""}. راجع واضغط «استورد الحجوزات».`);
+  } catch (e) { say("bk-msg", "مقدرتش أقرا الملف: " + e.message, true); }
+}
+$("bk-file").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; bkLoadFile(f); };
+["dragover", "drop"].forEach((ev) => $("bk-drop").addEventListener(ev, (e) => { e.preventDefault(); if (ev === "drop") bkLoadFile(e.dataTransfer.files[0]); }));
+/* استيراد حجوزات: كل كود حجز = تذكرة بتشتغل مرة واحدة (نفس نظام الأكواد: codes + claims) */
+const normPhone = (v) => { let d = String(v || "").replace(/\D/g, ""); if (d.startsWith("0020")) d = d.slice(4); else if (d.startsWith("20") && d.length === 12) d = d.slice(2); if (d.length === 10 && d[0] === "1") d = "0" + d; return d.length >= 9 ? d : ""; };
+const BK_RE = /^\d{1,5}k[0-9a-f]{12,40}$/i;
+$("btn-bk").onclick = async () => {
+  const rows = $("bk-text").value.split(/\r?\n/).map((l) => l.split(/\t|,|;/).map((x) => x.trim().replace(/^"|"$/g, ""))).filter((r) => r.some(Boolean));
+  const have = new Set(codes), seen = new Set(), add = [], fix = []; let dup = 0, bad = 0;
+  for (const r of rows) {
+    let tk = ""; for (const c of r) { const m = c.match(/(?:[?&]s=)?([0-9a-z]{14,48})$/i); const v = m ? m[1] : ""; if (BK_RE.test(v)) { tk = v.toUpperCase(); break; } }
+    if (!tk) { if (r.join("").length > 3 && !/token/i.test(r.join(" "))) bad++; continue; }
+    if (seen.has(tk)) { dup++; continue; } seen.add(tk);
+    const nm = (r.find((c) => c !== tk && c.toUpperCase() !== tk && /[A-Za-z\u0600-\u06FF]/.test(c) && !/^(fri|sat|friday|saturday|الجمعة|السبت|approved|pending|rejected|cancel(l)?ed)$/i.test(c) && !/https?:|\.com|\.io|\d{6,}/i.test(c)) || "").split(/\s+/).filter(Boolean).slice(0, 2).join(" ").slice(0, 30);
+    const day = (r.find((c) => /^(fri|sat|friday|saturday|الجمعة|السبت)$/i.test(c)) || "").toLowerCase().slice(0, 3);
+    const ph = normPhone(r.find((c) => c.toUpperCase() !== tk && /^\+?[\d\s-]{9,15}$/.test(c)) || "");   // رقم الموبايل (بيتخزّن في الخزنة المحمية بكلمة السر بس، مش في الأكواد العامة)
+    if (have.has(tk)) { if ((nm && !codeNames.has(tk)) || (ph && !phSet.has(tk))) fix.push({ tk, nm, day, ph }); else dup++; continue; }   // موجود: لو من غير اسم عندنا بنكمّل الاسم بس
+    add.push({ tk, nm, day, ph });
+  }
+  if (!add.length && !fix.length) return say("bk-msg", `مفيش جديد للاستيراد${dup ? ` (${dup} متكرر/موجود)` : ""}${bad ? `، ${bad} سطر مش مفهوم` : ""}.`, !!bad);
+  if (!confirm(`هيتضاف ${add.length} تذكرة حجز جديدة${fix.length ? ` وهيتكمّل اسم/يوم ${fix.length} تذكرة موجودة` : ""}${dup ? ` (وهيتخطى ${dup} موجود)` : ""}. كمّل؟`)) return;
+  say("bk-msg", "جاري الاستيراد...");
+  try {
+    for (const part of chunks(add, 100)) {
+      await adminBatch((b) => part.forEach((x) => {
+        const d = { t: serverTimestamp(), bk: true }; if (x.nm) d.name = x.nm; if (x.day) d.day = x.day;
+        b.set(doc(db, "codes", x.tk), d);
+        b.set(doc(db, "vault", pw, "codes", x.tk), { code: x.tk, bk: true, ...(x.day ? { day: x.day } : {}), ...(x.nm ? { name: x.nm } : {}), ...(x.ph ? { ph: x.ph } : {}) });
+      }));
+    }
+    for (const part of chunks(fix, 100)) {
+      await adminBatch((b) => part.forEach((x) => {
+        const hasN = codeNames.has(x.tk), d = { bk: true, ...(x.nm && !hasN ? { name: x.nm } : {}), ...(x.day ? { day: x.day } : {}) };
+        b.set(doc(db, "codes", x.tk), d, { merge: true });
+        b.set(doc(db, "vault", pw, "codes", x.tk), { code: x.tk, ...d, ...(x.ph ? { ph: x.ph } : {}) }, { merge: true });
+      }));
+    }
+    say("bk-msg", `اتضاف ${add.length} تذكرة حجز ✅${fix.length ? ` · اتكمّل اسم ${fix.length} موجودة` : ""}${dup ? ` · اتخطى ${dup} موجود` : ""}${bad ? ` · ${bad} سطر مش مفهوم` : ""}`); $("bk-text").value = "";
+    logAct("bookings_import", `${add.length} حجز`);
+  } catch (e) { say("bk-msg", "فشل الاستيراد: " + e.message, true); }
+};
+
+async function genCodes(n, vip, max, silver) {
+  if (!(n >= 1 && n <= max)) return say("codes-msg", `اكتب رقم من 1 لـ ${max}.`, true);
+  const have = new Set(codes), fresh = [];
+  while (fresh.length < n) { const c = randCode(); if (!have.has(c)) { have.add(c); fresh.push(c); } }
+  say("codes-msg", "جاري التوليد...");
+  try {
+    for (const part of chunks(fresh, 100)) {
+      await adminBatch((b) => part.forEach((c) => {
+        b.set(doc(db, "codes", c), vip ? { t: serverTimestamp(), vip: true, ...(silver ? { vt: "s" } : {}) } : { t: serverTimestamp() });
+        b.set(doc(db, "vault", pw, "codes", c), vip ? { code: c, vip: true, ...(silver ? { vt: "s" } : {}) } : { code: c });
+      }));
+    }
+    say("codes-msg", `اتولّد ${n} تيكت ${vip ? (silver ? "VIP فضي " : "VIP ذهبي ") : "عادي "}✅ دوس "شاشة الكروت" عشان تسمّيهم وتشاركهم.`);
+  } catch (e) { say("codes-msg", "فشل التوليد: " + e.message, true); }
+}
+let genVip = false, genSilver = false;
+function genLabel() {
+  const n = Math.round(Number($("code-count").value)) || 0;
+  $("btn-gen").textContent = `ولّد ${n} تيكت ${genVip ? (genSilver ? "VIP فضي" : "VIP ذهبي") : "عادي"}`;
+}
+$("gen-type").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  genVip = b.dataset.t === "vip" || b.dataset.t === "vipS"; genSilver = b.dataset.t === "vipS";
+  $("gen-type").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+  genLabel();
+});
+$("gen-quick").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  $("code-count").value = b.dataset.n; syncQuick(); genLabel();
+});
+function syncQuick() { const v = String(Math.round(Number($("code-count").value))); $("gen-quick").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.n === v)); }
+$("code-count").addEventListener("input", () => { syncQuick(); genLabel(); });
+$("btn-gen").onclick = () => genCodes(Math.round(Number($("code-count").value)), genVip, genVip ? 200 : 1000, genSilver);
+genLabel();
+
+// ♻️ استرجاع تذاكر اتمسحت: نفس الكود بيرجع (codes + vault) بنوعه واسمه، فاللينكات والـ QR القديمة تفضل شغالة
+function parseRestore(txt) {
+  const out = new Map(), liRe = /<li[^>]*class="([^"]*)"[^>]*>([\s\S]*?)<\/li>/g;
+  let m;
+  while ((m = liRe.exec(txt))) {   // ملف HTML متصدّر من صفحة التذاكر
+    const c = (m[2].match(/#t\/([A-Za-z0-9]{4,40})/) || m[2].match(/[?&]c=([A-Za-z0-9]{4,40})/) || [])[1]; if (!c) continue;
+    const nm = ((m[2].match(/<b>([^<]*)<\/b>/) || [])[1] || "").trim();
+    out.set(c.toUpperCase(), { vip: /\b(tg|ts)\b/.test(m[1]), s: /\bts\b/.test(m[1]), nm: nm && nm !== "—" ? nm.slice(0, 24) : "" });
+  }
+  if (out.size) return out;
+  txt.split(/[\s,،;]+/).forEach((w) => {   // أكواد أو لينكات ملزوقة
+    const c = (w.match(/#t\/([A-Za-z0-9]{4,40})/) || w.match(/[?&]c=([A-Za-z0-9]{4,40})/) || w.match(/^([A-Za-z0-9]{4,40})$/) || [])[1];
+    if (c && !/^https?$/i.test(c)) out.set(c.toUpperCase(), { vip: genVip, s: genSilver, nm: "" });
+  });
+  return out;
+}
+$("rs-file").addEventListener("change", async (e) => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  $("rs-text").value = await f.text(); e.target.value = "";
+  const n = parseRestore($("rs-text").value).size;
+  say("rs-msg", n ? `لقيت ${n} تذكرة في الملف. دوس «رجّع التذاكر».` : "مفيش أكواد في الملف ده.", !n);
+});
+$("btn-restore").onclick = async () => {
+  const list = [...parseRestore($("rs-text").value)];
+  if (!list.length) return say("rs-msg", "الصق أكواد أو لينكات، أو اختار ملف HTML.", true);
+  const have = new Set(codes), add = list.filter(([c]) => !have.has(c)), dup = list.length - add.length;
+  if (!add.length) return say("rs-msg", `كل الـ ${list.length} موجودين أصلًا، مفيش حاجة اترجّعت.`);
+  say("rs-msg", "جاري الاسترجاع...");
+  try {
+    for (const part of chunks(add, 100)) {
+      await adminBatch((b) => part.forEach(([c, x]) => {
+        const extra = { ...(x.vip ? { vip: true, ...(x.s ? { vt: "s" } : {}) } : {}), ...(x.nm ? { name: x.nm } : {}) };
+        b.set(doc(db, "codes", c), { t: serverTimestamp(), ...extra });
+        b.set(doc(db, "vault", pw, "codes", c), { code: c, ...extra });
+      }));
+    }
+    const g = add.filter(([, x]) => x.vip && !x.s).length, sl = add.filter(([, x]) => x.vip && x.s).length, nn = add.length - g - sl;
+    say("rs-msg", `اترجّع ${add.length} تذكرة ✅ (${[g ? g + " ذهبي" : "", sl ? sl + " فضي" : "", nn ? nn + " عادي" : ""].filter(Boolean).join(" · ")})${dup ? ` · ${dup} كانوا موجودين` : ""}`);
+    $("rs-text").value = "";
+    logAct("tickets_restore", add.map(([c]) => c).join(" "));
+  } catch (e) { say("rs-msg", "فشل الاسترجاع: " + e.message, true); }
+};
+
+const openCards = (mode) => {   // mode: "all" | "unused" | "vip" | "sample"
+  if (mode !== "sample" && !codes.length) return say("msg", "ولّد أكواد الأول (أو افتح المعاينة).", true);
+  const sp = new URLSearchParams(location.search.includes("emu") ? { emu: "1" } : {});
+  sp.set("mode", "print");
+  if (mode === "unused") sp.set("only", "unused");
+  if (mode === "vip") sp.set("kind", "vip");
+  if (mode === "sample") sp.set("sample", "1");
+  window.open("cards.html" + (sp.toString() ? "?" + sp : ""));   // من غير noopener عشان كلمة السر تتنقل
+};
+$("btn-cards").onclick = () => openCards("all");
+$("btn-cards-unused").onclick = () => openCards("unused");
+$("btn-cards-vip").onclick = () => openCards("vip");
+$("btn-tickets-table").onclick = () => window.open("cards.html?page=tickets" + (location.search.includes("emu") ? "&emu=1" : ""));   // من غير noopener عشان كلمة السر تتنقل
+$("btn-tickets").onclick = () => window.open("cards.html?mode=share" + (location.search.includes("emu") ? "&emu=1" : ""));   // من غير noopener عشان كلمة السر تتنقل
+$("btn-cards-preview").onclick = () => openCards(codes.length ? "all" : "sample");
+
+$("btn-csv").onclick = () => {
+  if (!codes.length) return say("codes-msg", "مفيش أكواد.", true);
+  const used = usedCodes();
+  const csv = "﻿code,link,status,type\n" + codes.map((c) => `${c},${codeLink(c)},${used.has(c) ? "used" : "available"},${vipSet.has(c) ? "vip" : "normal"}`).join("\n");
+  download(new Blob([csv], { type: "text/csv;charset=utf-8" }), "together11-codes.csv");
+};
+$("btn-copy").onclick = async () => {
+  if (!codes.length) return say("codes-msg", "مفيش أكواد.", true);
+  try { await navigator.clipboard.writeText(codes.join("\n")); say("codes-msg", `اتنسخ ${codes.length} كود ✅`); }
+  catch { say("codes-msg", "المتصفح منع النسخ، استخدم تحميل CSV.", true); }
+};
+$("btn-code-clear").onclick = async () => {
+  const used = usedCodes(), list = codes.filter((c) => !used.has(c) && !bkSet.has(c));   // تذاكر الحجز مبتتمسحش من هنا
+  if (!list.length) return say("codes-msg", "مفيش أكواد غير مستخدمة.");
+  if (!confirm(`مسح ${list.length} كود غير مستخدم؟ (الكروت المطبوعة بيهم هتبطل تشتغل)`)) return;
+  try {
+    for (const part of chunks(list, 100)) await adminBatch((b) => part.forEach((c) => {
+      b.delete(doc(db, "codes", c)); b.delete(doc(db, "vault", pw, "codes", c));
+    }));
+    say("codes-msg", `اتمسح ${list.length} كود ✅`); logAct("codes_clear", `${list.length} كود غير مستخدم`);
+  } catch (e) { say("codes-msg", "فشل: " + e.message, true); }
+};
+
+$("btn-code-clear-all").onclick = async () => {
+  if (!codes.length) return say("msg", "مفيش أكواد.", true);
+  const used = usedCodes();
+  const usedN = codes.filter((c) => used.has(c)).length;
+  if (!confirm(`هيتمسح كل الأكواد (${codes.length} كود، منهم ${usedN} مستخدم).\nالكروت المطبوعة هتبطل تشتغل، والصور مش هتتمسح.\nمتأكد؟`)) return;
+  if ($("codes-on").checked && !confirm("إلزام الكود لسه شغال: محدش هيقدر يصوّر لحد ما تقفله أو تولّد أكواد جديدة. تكمل؟")) return;
+  say("msg", "جاري مسح الأكواد...");
+  try {
+    for (const part of chunks([...codes], 100)) {
+      await adminBatch((b) => part.forEach((c) => {
+        b.delete(doc(db, "codes", c));
+        b.delete(doc(db, "vault", pw, "codes", c));
+        if (used.has(c)) b.delete(doc(db, "claims", c));   // فك ارتباط الكود بالصورة
+      }));
+    }
+    say("msg", "اتمسحت كل الأكواد ✅"); logAct("codes_clear", `كل الأكواد (${codes.length})`);
+  } catch (e) { say("msg", "فشل المسح: " + e.message, true); }
+};
+
+// ---------- الأرشيف: جروبات (كل أرشفة جروب لوحده) ----------
+let asel = new Set(), archOpen = new Set();
+function drawArchive() {
+  const panel = document.querySelector('[data-panel="archive"]');
+  if (!panel || panel.hidden) return;
+  const gs = archGroups().slice().reverse(), root = $("arch-groups");   // الأحدث الأول
+  const total = gs.reduce((a, g) => a + groupPhotos(g).length, 0);
+  $("arch-stats").innerHTML = gs.length
+    ? `<span class="chip">جروبات <b>${gs.length}</b></span><span class="chip">صور مؤرشفة <b>${total}</b></span><span class="chip">المحدد <b>${asel.size}</b></span>`
+    : `<span class="chip">الأرشيف فاضي — دوس «أرشفة» من تبويب الشاشة بعد ما اليوم يخلص</span>`;
+  root.textContent = "";
+  gs.forEach((g, gi) => {
+    const list = groupPhotos(g), open = archOpen.has(g.id) || (archOpen.size === 0 && gi === 0);
+    const card = document.createElement("div"); card.className = "card arch-g"; card.style.marginTop = "12px";
+    const when = g.at ? new Date(g.at).toLocaleDateString("ar-EG", { day: "numeric", month: "long" }) + " · " : "";
+    const head = document.createElement("div"); head.className = "arch-h";
+    head.innerHTML = `<h3 style="margin:0">📦 ${g.name}</h3><span class="chip">${when}<b>${list.length}</b> صورة (#${g.from}–#${g.to})</span><span class="arch-tg">${open ? "▲" : "▼"}</span>`;
+    head.onclick = () => { open ? archOpen.delete(g.id) : archOpen.add(g.id); if (!archOpen.size) archOpen.add("__none__"); drawArchive(); };
+    card.appendChild(head);
+    if (open) {
+      const mine = (p) => asel.has(p.id), selIn = list.filter(mine);
+      const bar = document.createElement("div"); bar.className = "row"; bar.style.cssText = "flex-wrap:wrap;margin-top:10px";
+      const btn = (t, fn, cls) => { const b = document.createElement("button"); b.textContent = t; if (cls) b.className = cls; b.onclick = fn; bar.appendChild(b); return b; };
+      btn("⬇️ الجروب كله في صورة واحدة", () => exportPhotos(list, `${g.id}-all`, "arch-preset"), "primary");
+      btn("تحديد الكل", () => { list.forEach((p) => asel.add(p.id)); drawArchive(); });
+      btn("إلغاء التحديد", () => { list.forEach((p) => asel.delete(p.id)); drawArchive(); });
+      btn(`⬇️ تصدير المحدد (${selIn.length})`, () => exportPhotos(selIn, `${g.id}-selected`, "arch-preset"));
+      btn(`↻ لف المحدد (${selIn.length})`, () => rotateIds(selIn.map((p) => p.id)));
+      btn(`🗑️ مسح المحدد (${selIn.length})`, () => deleteArchived(g, selIn), "danger");
+      if (gi === 0) btn("↩︎ رجّعه للشاشة", () => $("btn-unarchive").click());
+      card.appendChild(bar);
+      if (list.length > boardSize) {
+        const bb = document.createElement("div"); bb.className = "row"; bb.style.cssText = "flex-wrap:wrap;margin-top:8px";
+        chunks(list, boardSize).forEach((part, i) => { const b = document.createElement("button"); b.textContent = `⬇️ لوحة ${i + 1} (${part.length})`; b.onclick = () => exportPhotos(part, `${g.id}-board-${i + 1}`, "arch-preset"); bb.appendChild(b); });
+        card.appendChild(bb);
+      }
+      const grid = document.createElement("div"); grid.className = "agrid";
+      for (const p of list) {
+        const d = document.createElement("div"); d.className = "aph" + (asel.has(p.id) ? " sel" : "");
+        const im = document.createElement("img"); im.src = p.img; im.loading = "lazy"; im.alt = "";
+        const b = document.createElement("b"); b.textContent = "#" + p.n;
+        d.append(im, b); d.onclick = () => { asel.has(p.id) ? asel.delete(p.id) : asel.add(p.id); drawArchive(); };
+        grid.appendChild(d);
+      }
+      if (!list.length) grid.innerHTML = '<div class="hint">الجروب فاضي.</div>';
+      card.appendChild(grid);
+    }
+    root.appendChild(card);
+  });
+}
+async function deleteArchived(g, sel) {
+  if (!sel.length) return say("msg", "حدّد صور الأول.", true);
+  if (!confirm(`هتمسح ${sel.length} صورة من «${g.name}» نهائيًا؟\nمينفعش ترجّعهم، وصاحب التذكرة هيقدر يستخدمها يصوّر تاني.\n(لو عايز نسخة، صدّرهم PNG الأول.)`)) return;
+  try {
+    const ids = sel.map((p) => p.id);
+    for (const part of chunks(ids, 200)) await adminBatch((b) => deletePhotoOps(b, part));
+    ids.forEach((id) => asel.delete(id));
+    say("msg", `اتمسح ${ids.length} صورة من «${g.name}» ✅`); logAct("archive_delete", `${g.name}: ${ids.length} صورة`);
+    if (groupPhotos(g).length === ids.length && g.id !== "legacy" && !(g.kv === true && allPhotos.some((p) => p.vip === true && p.n >= g.from && p.n <= g.to))) {   // لو فيه VIP متسابة على الشاشة، الجروب يفضل عشان يفضلوا ظاهرين   // الجروب فضي: شيله من القايمة (من غير ما نغيّر حدّ الأرشفة)
+      await adminBatch((b) => b.set(doc(db, "meta", "control"), { archives: archGroups().filter((x) => x.id !== g.id) }, { merge: true }));
+    }
+  } catch (e) { say("msg", "فشل المسح: " + e.message, true); }
+}
+document.querySelector('[data-tab="archive"]').addEventListener("click", drawArchive);
+
+// ---------- تصدير الصورة المجمعة ----------
+function download(blob, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+const PRESETS = { mobile: [1080, 1920], laptop: [1920, 1080], uhd: [3840, 2160] };
+const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+function roundRect(g, x, y, w, h, r) {
+  g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+}
+// نفس خلفية شاشة العرض (wall.html): تدرج أزرق 160° + توهج أخضر تحت على اليمين
+function wallBg(g, W, H) {
+  const a = 160 * Math.PI / 180, dx = Math.sin(a), dy = -Math.cos(a), L = (Math.abs(W * dx) + Math.abs(H * dy)) / 2;
+  const lg = g.createLinearGradient(W / 2 - dx * L, H / 2 - dy * L, W / 2 + dx * L, H / 2 + dy * L);
+  lg.addColorStop(0, "#133a74"); lg.addColorStop(0.55, "#1d56a2"); lg.addColorStop(1, "#2a68b8");
+  g.fillStyle = lg; g.fillRect(0, 0, W, H);
+  g.save(); g.translate(W, H); g.scale(1.2 * W, 0.8 * H);   // radial-gradient(120% 80% at 100% 100%)
+  const rg = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+  rg.addColorStop(0, "rgba(128,200,40,.28)"); rg.addColorStop(0.55, "rgba(128,200,40,0)");
+  g.fillStyle = rg; g.fillRect(-1, -1, 1, 1); g.restore();
+}
+async function exportPhotos(list, label, presetId = "exp-preset") {
+  if (!list.length) return say("msg", "مفيش صور للتصدير.", true);
+  const preset = $(presetId).value, [W, H] = PRESETS[preset];
+  say("msg", "جاري تجهيز الصورة...");
+  try {
+    // نفس منطق الشاشة: مربعات متساوية متوسطة
+    const n = list.length;
+    let best = 1, bestS = 0;
+    for (let c = 1; c <= n; c++) { const s = Math.min(W / c, H / Math.ceil(n / c)); if (s > bestS + 1e-6) { bestS = s; best = c; } }
+    const cols = best, rows = Math.ceil(n / cols), cap = 560 * Math.max(W, H) / 1920;
+    const s = Math.min(bestS, cap), y0 = (H - rows * s) / 2;
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const g = cv.getContext("2d");
+    wallBg(g, W, H);   // نفس خلفية شاشة العرض
+    const imgs = await Promise.all(list.map((p) => loadImg(p.img)));
+    imgs.forEach((im, i) => {
+      const row = Math.floor(i / cols), inRow = row === rows - 1 ? n - (rows - 1) * cols : cols, col = i - row * cols;
+      // زي الشاشة: الصور متلاصقة من غير إطار ولا فواصل ولا حواف مدوّرة (تداخل 1px بيمنع الخطوط الرفيعة)
+      const x = Math.floor((W - inRow * s) / 2 + col * s), y = Math.floor(y0 + row * s), w = Math.ceil(s) + 1;
+      g.drawImage(im, x, y, w, w);
+    });
+    const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
+    download(blob, `together11-${label}-${preset}.png`);
+    say("msg", `اتصدّرت (${W}×${H}) ✅`);
+  } catch (e) { say("msg", "فشل التصدير: " + e.message, true); }
+}
+$("btn-exp-all").onclick = () => exportPhotos(photos, "all");
+
+// ---------- بوستات ميديا 4:5 ----------
+const MD_W = 1080, MD_H = 1350, MD_FONT = getComputedStyle(document.body).fontFamily;
+const mdNum = (n) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
+const mdBg = (g) => wallBg(g, MD_W, MD_H);
+// شبكة صور متلاصقة جوه مستطيل (زي الشاشة): آخر صف بيتوسّط
+function mdGrid(g, imgs, cols, x0, y0, w, h) {
+  const n = imgs.length, rows = Math.ceil(n / cols), s = Math.min(w / cols, h / rows), top = y0 + (h - rows * s) / 2;
+  imgs.forEach((im, i) => {
+    const row = Math.floor(i / cols), inRow = row === rows - 1 ? n - (rows - 1) * cols : cols, col = i - row * cols;
+    const x = Math.floor(x0 + (w - inRow * s) / 2 + col * s), y = Math.floor(top + row * s), d = Math.ceil(s) + 1;
+    g.drawImage(im, x, y, d, d);
+  });
+}
+function mdText(g, t, x, y, size, color, weight = 800) {
+  g.font = `${weight} ${size}px ${MD_FONT}`; g.fillStyle = color; g.textAlign = "center"; g.textBaseline = "middle"; g.direction = "rtl"; g.fillText(t, x, y);
+}
+let mdBlobs = [];
+$("btn-md").onclick = async () => {
+  const list = allPhotos.filter((p) => isVisible(p) && !p.demo).sort((a, b) => (b.vip === true) - (a.vip === true) || a.n - b.n);
+  if (!list.length) return say("msg", "مفيش صور.", true);
+  const per = Number($("md-per").value), side = Math.round(Math.sqrt(per)), title = $("md-title").value.trim();
+  const out = $("md-out"); out.textContent = ""; mdBlobs = []; $("btn-md").disabled = $("btn-md-all").disabled = true;
+  try {
+    say("msg", `جاري تحميل ${list.length} صورة...`);
+    const imgs = await Promise.all(list.map((p) => loadImg(p.img).catch(() => null)));
+    const ok = imgs.filter(Boolean);
+    const logo = await loadImg("logo.png").catch(() => null);
+    // نقسّم الصور بالتساوي على البوستات (مفيش بوست أخير فيه كام صورة بس)
+    const slides = Math.ceil(ok.length / per), HEAD = 150, FOOT = 120, base = Math.floor(ok.length / slides), extra = ok.length % slides;
+    const starts = [0]; for (let i = 0; i < slides; i++) starts.push(starts[i] + base + (i < extra ? 1 : 0));
+    const add = async (cv, name) => {
+      const blob = await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.92)); mdBlobs.push({ blob, name });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.title = "دوس عشان تنزّلها";
+      a.innerHTML = `<img src="${a.href}" style="width:100%;border-radius:8px;display:block"><small style="display:block;text-align:center;margin-top:4px">${name}</small>`;
+      out.appendChild(a);
+    };
+    if ($("md-cover").checked) {   // الغلاف: كل الصور + اللوجو في النص
+      const cv = document.createElement("canvas"); cv.width = MD_W; cv.height = MD_H; const g = cv.getContext("2d");
+      mdBg(g);
+      let cols = 1, best = 0; for (let c = 1; c <= ok.length; c++) { const sz = Math.min(MD_W / c, MD_H / Math.ceil(ok.length / c)); if (sz > best + 1e-6) { best = sz; cols = c; } }
+      mdGrid(g, ok, cols, 0, 0, MD_W, MD_H);
+      // طبقة لون خفيفة ورا اللوجو والعنوان (أخف من الأول) + ظل عشان يتقروا فوق الصور
+      const vg = g.createRadialGradient(MD_W / 2, MD_H / 2 + 20, 40, MD_W / 2, MD_H / 2 + 20, 560);
+      vg.addColorStop(0, "rgba(19,58,116,.6)"); vg.addColorStop(0.55, "rgba(19,58,116,.3)"); vg.addColorStop(1, "rgba(19,58,116,0)");
+      g.fillStyle = vg; g.fillRect(0, 0, MD_W, MD_H);
+      g.shadowColor = "rgba(0,0,0,.75)"; g.shadowBlur = 28;
+      if (logo) { const lw = 420, lh = lw * logo.naturalHeight / logo.naturalWidth; g.drawImage(logo, (MD_W - lw) / 2, MD_H / 2 - lh / 2 - 70, lw, lh); }
+      if (title) mdText(g, title, MD_W / 2, MD_H / 2 + 130, 58, "#fff", 900);
+      g.shadowColor = "transparent"; g.shadowBlur = 0;
+      await add(cv, "together11-00-cover.jpg");
+    }
+    for (let i = 0; i < slides; i++) {   // البوستات: header (لوجو + عنوان) / شبكة مربعة / footer (رقم البوست)
+      const cv = document.createElement("canvas"); cv.width = MD_W; cv.height = MD_H; const g = cv.getContext("2d");
+      mdBg(g);
+      mdGrid(g, ok.slice(starts[i], starts[i + 1]), side, 0, HEAD, MD_W, MD_H - HEAD - FOOT);
+      if (logo) { const lh = 92, lw = lh * logo.naturalWidth / logo.naturalHeight; g.drawImage(logo, MD_W - 40 - lw, (HEAD - lh) / 2, lw, lh); }
+      if (title) { g.font = `900 46px ${MD_FONT}`; g.fillStyle = "#fff"; g.textAlign = "left"; g.textBaseline = "middle"; g.direction = "rtl"; g.fillText(title, 44, HEAD / 2); }
+      mdText(g, `${mdNum(i + 1)} / ${mdNum(slides)}`, MD_W / 2, MD_H - FOOT / 2, 40, "#c9f08a", 800);
+      await add(cv, `together11-${String(i + 1).padStart(2, "0")}.jpg`);
+      say("msg", `بعمل البوستات... ${i + 1}/${slides}`);
+    }
+    say("msg", `اتعمل ${mdBlobs.length} بوست من ${ok.length} صورة ✅` + (ok.length < list.length ? ` (${list.length - ok.length} صورة ما اتقريتش)` : ""));
+    logAct("media_posts", `${mdBlobs.length} بوست · ${ok.length} صورة`);
+  } catch (e) { say("msg", "فشل: " + e.message, true); }
+  finally { $("btn-md").disabled = false; $("btn-md-all").disabled = !mdBlobs.length; }
+};
+$("btn-md-all").onclick = async () => {   // واحدة ورا التانية (المتصفح ممكن يسأل مرة إنه يسمح بتنزيل كذا ملف)
+  for (const { blob, name } of mdBlobs) { download(blob, name); await new Promise((r) => setTimeout(r, 400)); }
+};
+
+$("btn-size").onclick = async () => {
+  const n = Math.round(Number($("board-size").value));
+  if (!(n >= 1 && n <= 500)) return say("msg", "اكتب رقم من 1 لـ 500.", true);
+  try {
+    await adminBatch((b) => b.set(doc(db, "meta", "control"), { boardSize: n }, { merge: true }));
+    say("msg", `الشاشة هتعرض ${n} صورة في اللوحة ✅`);
+  } catch (e) { say("msg", "فشل الحفظ: " + e.message, true); }
+};
+
+const arNum = (n) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
+function archGroups() {
+  let g = archives.filter((x) => x && x.from >= 1 && x.to >= x.from);
+  if (!g.length && wallFrom > 1) g = [{ id: "legacy", name: "أرشيف سابق", from: 1, to: wallFrom - 1, at: 0 }];
+  return g;
+}
+const keptVip = (p) => p.vip === true && archives.some((g) => g && g.kv === true && p.n >= g.from && p.n <= g.to);   // VIP اتسابت على الشاشة وقت الأرشفة
+const isArchived = (p) => !!wallFrom && p.n < wallFrom && !keptVip(p);
+const groupPhotos = (g) => allPhotos.filter((p) => p.n >= g.from && p.n <= g.to && !(g.kv === true && p.vip === true)).sort((a, b) => a.n - b.n);
+function updateArch() {
+  const el = $("arch-info"); if (!el) return;
+  const gs = archGroups(), total = gs.reduce((a, g) => a + groupPhotos(g).length, 0);
+  el.innerHTML = gs.length
+    ? `<span class="chip">جروبات مؤرشفة <b>${gs.length}</b></span><span class="chip">صور مؤرشفة <b>${total}</b></span><span class="chip">على الشاشة دلوقتي <b>${photos.length}</b></span>`
+    : `<span class="chip">مفيش أرشفة لسه</span>`;
+  $("btn-unarchive").disabled = !gs.length;
+}
+$("btn-archive").onclick = async () => {
+  try {
+    const c = await getDoc(doc(db, "meta", "counter"));
+    const n = c.exists() ? Number(c.data().count) || 0 : 0;
+    const start = wallFrom || 1;
+    const kv = $("arch-kv").checked;
+    const inRange = allPhotos.filter((p) => p.n >= start && p.n <= n), vipN = kv ? inRange.filter((p) => p.vip === true).length : 0;
+    const count = inRange.length - vipN;
+    if (n < start || !count) return say("msg", "مفيش صور جديدة تتأرشف.", true);
+    if (!confirm(`هتأرشف ${count} صورة (من #${start} لـ #${n}) في جروب لوحده؟\nهتتشال من شاشة العرض وتبدأ شاشة اليوم الجديد فاضية.\nالصور مش بتتمسح، وتلاقيها في تبويب «الأرشيف». وبتفضل ظاهرة لأصحابها في التطبيق.\n(لو عايز تصدّر صورة مجمّعة لليوم ده، اعملها قبل الأرشفة أو من الأرشيف بعدها.)${vipN ? `\n\n⭐ ${vipN} صورة VIP هتفضل على الشاشة.` : ""}`)) return;
+    const gs = archGroups(), id = String(Date.now());
+    const group = { id, name: `أرشيف ${arNum(gs.length + 1)}`, from: start, to: n, at: Date.now() }; if (kv) group.kv = true;
+    await adminBatch((b) => b.set(doc(db, "meta", "control"), { wallFrom: n + 1, archives: gs.concat([group]), archivedAt: serverTimestamp() }, { merge: true }));
+    say("msg", `اتأرشف ${count} صورة في «${group.name}» ✅ الشاشة بقت لليوم الجديد${vipN ? ` (و${vipN} VIP فضلوا عليها)` : ""}`);
+    logAct("archive", `${group.name}: ${count} صورة`);
+    archOpen = new Set([id]);
+    const tab = document.querySelector('[data-tab="archive"]'); if (tab) tab.click();
+  } catch (e) { say("msg", "فشلت الأرشفة: " + e.message, true); }
+};
+$("btn-unarchive").onclick = async () => {
+  const gs = archGroups(); if (!gs.length) return;
+  const last = gs[gs.length - 1], cnt = groupPhotos(last).length;
+  if (!confirm(`هترجّع «${last.name}» (${cnt} صورة) تظهر على الشاشة تاني؟`)) return;
+  try {
+    await adminBatch((b) => b.set(doc(db, "meta", "control"), { wallFrom: last.from > 1 ? last.from : 0, archives: gs.slice(0, -1) }, { merge: true }));
+    say("msg", `اترجّع «${last.name}» للشاشة ✅`); logAct("archive", `إلغاء ${last.name}`);
+  } catch (e) { say("msg", "فشل: " + e.message, true); }
+};
+
+function draw() {
+  const boards = Math.max(1, Math.ceil(photos.length / boardSize));
+  updateArch(); drawArchive();
+  $("count").textContent = `عدد الصور: ${photos.length}`;
+  const live = photos.length ? photos.length - (boards - 1) * boardSize : 0;
+  $("stats").innerHTML = `<span class="chip">المشاركين <b>${photos.length}</b></span>` +
+    `<span class="chip">اللوحات <b>${photos.length ? boards : 0}</b></span>` +
+    `<span class="chip">اللوحة الشغالة <b>${live}/${boardSize}</b></span>`;
+  const root = $("grid"); root.textContent = "";
+  if (!photos.length) { const e = document.createElement("div"); e.className = "empty"; e.textContent = "لسه مفيش صور. أول ما حد يصوّر هتظهر هنا."; root.appendChild(e); }
+  for (let bi = 0; bi < (photos.length ? boards : 0); bi++) {
+    const list = photos.slice(bi * boardSize, (bi + 1) * boardSize);
+    const sec = document.createElement("section"); sec.className = "card board";
+    const h = document.createElement("div"); h.className = "bh";
+    sec.dataset.bi = bi;
+    const title = document.createElement("span"); title.textContent = `لوحة ${bi + 1}`;
+    const onair = document.createElement("span"); onair.className = "tag onair"; onair.textContent = "📺 على الشاشة الآن"; onair.hidden = true;
+    const tag = document.createElement("span");
+    const full = list.length === boardSize, live = bi === boards - 1;
+    tag.className = "tag" + (full ? " full" : live ? " live" : "");
+    tag.textContent = full ? `مكتملة ${list.length}/${boardSize}` : `${list.length}/${boardSize} · شغالة دلوقتي`;
+    const sp = document.createElement("span"); sp.className = "sp";
+    const sel = document.createElement("button"); sel.textContent = "تحديد اللوحة";
+    sel.onclick = () => { list.forEach((p) => selected.add(p.id)); draw(); };
+    const go = document.createElement("button"); go.textContent = "📺 اعرضها الآن";
+    go.onclick = async () => {
+      try { await adminBatch((b) => b.set(doc(db, "meta", "control"), { jump: { board: bi, at: serverTimestamp() } }, { merge: true })); say("msg", `لوحة ${bi + 1} هتظهر على الشاشة حالًا ✅`); }
+      catch (e) { say("msg", "فشل: " + e.message, true); }
+    };
+    const exp = document.createElement("button"); exp.textContent = "تحميل PNG";
+    exp.onclick = () => exportPhotos(list, `board-${bi + 1}`);
+    h.append(title, onair, tag, sp, go, sel, exp);
+    const g = document.createElement("div"); g.className = "grid";
+    for (const p of list) {
+      const d = document.createElement("div");
+      d.className = "ph" + (selected.has(p.id) ? " sel" : "");
+      const im = new Image(); im.src = p.img; im.loading = "lazy";
+      const b = document.createElement("b"); b.textContent = p.n;
+      d.append(im, b); if (p.appBy) d.title = "وافق: " + p.appBy;
+      if (p.demo) { const t = document.createElement("i"); t.textContent = "تجريبي"; d.appendChild(t); }
+      if (p.vip) { const t = document.createElement("i"); t.textContent = "VIP"; t.style.cssText = "background:#d4a017;color:#2b2000;" + (p.demo ? "top:28px" : ""); d.appendChild(t); }
+      if (p.code) { const t = document.createElement("em"); t.textContent = p.code; d.appendChild(t); }
+      d.onclick = () => { selected.has(p.id) ? selected.delete(p.id) : selected.add(p.id); draw(); };
+      g.appendChild(d);
+    }
+    sec.append(h, g); root.appendChild(sec);
+  }
+  drawCodes(); applyWallMarks();
+  $("btn-del").disabled = selected.size === 0;
+  $("btn-del").textContent = selected.size ? `حذف المحدد (${selected.size})` : "حذف المحدد";
+  $("btn-vip-on").disabled = $("btn-vip-off").disabled = $("btn-rot90").disabled = selected.size === 0;
+}
+
+// ---------- سجل النشاط ----------
+let logs = [];
+const ACT = { login: "دخل لوحة التحكم", rename: "غيّر اسمه", gal_upload: "رفع صور للمعرض", gal_delete: "حذف صور من المعرض", gal_clear: "مسح المعرض كله",
+  approve: "وافق على صور", reject: "رفض (حذف) صور", wall_delete: "حذف صور من الحائط", reset: "مسح كل صور الحائط", demo_clear: "حذف الصور التجريبية",
+  mode: "غيّر وضع المراجعة", codes_clear: "مسح أكواد", ticket_name: "سمّى تيكت", vip_set: "حوّل لـ VIP", vip_unset: "شال VIP" };
+function drawLog() {
+  const sel = $("log-who"), cur = sel.value;
+  const names = [...new Set(logs.map((l) => l.who))].sort();
+  if (names.join("|") !== [...sel.options].slice(1).map((o) => o.value).join("|")) {
+    sel.innerHTML = '<option value="">الكل</option>' + names.map((n) => `<option>${n.replace(/</g, "&lt;")}</option>`).join(""); sel.value = names.includes(cur) ? cur : "";
+  }
+  const list = logs.filter((l) => !sel.value || l.who === sel.value);
+  $("log-count").textContent = `${list.length} عملية`;
+  const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  $("log-list").innerHTML = list.length ? list.map((l) => {
+    const t = l.t && l.t.toDate ? l.t.toDate().toLocaleString("ar-EG-u-nu-latn", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }) : "";
+    return `<div class="lg"><span class="tm">${t}</span><span class="wh">${esc(l.who)}</span><span class="dd"><b style="color:var(--fg)">${ACT[l.act] || esc(l.act)}</b>${l.d ? " — " + esc(l.d) : ""}</span></div>`;
+  }).join("") : '<div class="empty">لسه مفيش نشاط مسجّل.</div>';
+}
+$("log-who").onchange = drawLog;
+
+// ---------- مراجعة الصور (موافقة قبل ما تظهر على الشاشة) ----------
+function drawPending() {
+  const n = pendingList.length;
+  $("mod-count").textContent = n ? `${n} في الانتظار` : "مفيش حاجة في الانتظار";
+  $("mod-count").style.cssText = n ? "background:var(--accent);color:var(--on-accent);border-color:var(--accent)" : "";
+  const nf = pendingList.filter(blocked).length;
+  document.querySelector('.tab[data-tab="photos"]').textContent = n ? `الصور (${n} للمراجعة${nf ? " · ⚠️" + nf : ""})` : "الصور";
+  $("mod-body").hidden = !n;
+  $("mod-empty").textContent = n ? "" : (rvMode === "instant" ? "الوضع فوري: أي صورة جديدة بتظهر على الشاشة فورًا." : rvMode === "delay" ? `الصور الجديدة هتظهر هنا ${rvDelay} ث قبل ما تنزل الشاشة، وتقدر توافق بدري أو ترفض.` : "الوضع يدوي: الصور الجديدة هتستنى موافقتك هنا.");
+  $("rv-hint").textContent = rvMode === "instant" ? "الصور بتظهر على الشاشة فورًا من غير مراجعة." : rvMode === "delay" ? `كل صورة بتنزل الشاشة تلقائيًا بعد ${rvDelay} ثانية من التصوير، وإنت تقدر توافق بدري (✓) أو ترفض (✗) قبل ما الوقت يخلص. صاحب الصورة بيشوف عدّاد بنفس المدة.` : "الصورة مبتنزلش الشاشة إلا لما توافق عليها (✓).";
+  const g = $("p-grid"); g.textContent = "";
+  for (const p of [...pendingList].reverse()) {
+    const c = document.createElement("div"); c.className = "pc" + (psel.has(p.id) ? " sel" : "");
+    const im = new Image(); im.src = p.img; im.alt = "";
+    const nn = document.createElement("span"); nn.className = "n"; nn.textContent = "#" + p.n;
+    c.append(im, nn);
+    if (p.vip) { const v = document.createElement("span"); v.className = "vp"; v.textContent = "VIP"; c.appendChild(v); }
+    const fl = blocked(p);   // الفحص الآلي لو مقفول، العلامات الآلية القديمة مبتتحسبش (العلامة اليدوية 🚩 بس)
+    if (fl) {
+      c.classList.add("flag");
+      const why = document.createElement("span"); why.className = "why";
+      const w = (p.mod.w || "").split("+").filter(Boolean);
+      why.textContent = "⚠️ " + (p.mod.by === "manual" ? "معلّمة يدويًا" : ([w.includes("nsfw") ? `محتوى حساس ${p.mod.s}%` : "", w.includes("hand") ? "إشارة يد غلط" : ""].filter(Boolean).join(" · ") || "مشبوهة"));
+      c.appendChild(why);
+    } else if (scanOn) {
+      const sc = document.createElement("span"); sc.className = "sc" + (p.mod ? "" : " wait"); sc.textContent = p.mod ? "✓ سليمة" : "⏳ بيتفحص"; c.appendChild(sc);
+    }
+    const du = dueOf(p);
+    if (du && !fl) { const cd = document.createElement("span"); cd.className = "cd"; cd.dataset.due = du; c.appendChild(cd); }
+    const act = document.createElement("div"); act.className = "act";
+    const ok = document.createElement("button"); ok.className = "ok"; ok.textContent = "✓"; ok.title = "موافقة";
+    const no = document.createElement("button"); no.className = "no"; no.textContent = "✗"; no.title = "رفض (حذف)";
+    const flb = document.createElement("button"); flb.className = "fl"; flb.textContent = "🚩"; flb.title = "علّمها كمشبوهة";
+    flb.onclick = (e) => { e.stopPropagation(); flagManual(p.id); };
+    ok.onclick = (e) => { e.stopPropagation(); approve([p.id]); };
+    no.onclick = (e) => { e.stopPropagation(); reject([p.id]); };
+    act.append(ok, no); if (!fl) act.appendChild(flb); c.appendChild(act);
+    c.onclick = () => { psel.has(p.id) ? psel.delete(p.id) : psel.add(p.id); c.classList.toggle("sel"); modBtns(); };
+    g.appendChild(c);
+  }
+  modBtns();
+}
+function modBtns() {
+  $("p-ok").disabled = $("p-rej").disabled = psel.size === 0;
+  $("p-ok").textContent = psel.size ? `✓ موافقة على المحدد (${psel.size})` : "✓ موافقة على المحدد";
+}
+async function approve(ids) {
+  if (!ids.length) return;
+  const fl = ids.filter((id) => { const p = allPhotos.find((x) => x.id === id); return p && blocked(p); });
+  if (fl.length && !confirm(`${fl.length} صورة منهم مشبوهة (محتوى حساس أو إشارة يد أو علامة يدوية). توافق عليها كمان؟\n\nإلغاء = تتخطى المشبوهة وتوافق على الباقي.`)) {
+    ids = ids.filter((id) => !fl.includes(id)); if (!ids.length) return;
+  }
+  const nums = numsOf(ids);
+  try {
+    for (const part of chunks(ids, 100)) await adminBatch((b) => part.forEach((id) => { const p = allPhotos.find((x) => x.id === id), data = { pending: false, appBy: adminName, appAt: serverTimestamp() }; if (p && p.mod && p.mod.f === true && p.mod.ok !== true) data.mod = { ...p.mod, ok: true }; b.update(doc(db, "photos", id), data); }));
+    ids.forEach((id) => psel.delete(id));
+    say("msg", `اتوافق على ${ids.length} صورة وظهرت على الشاشة ✅`);
+    logAct("approve", `${ids.length} صورة ${nums}`.trim());
+  } catch (e) { say("msg", "فشل: " + e.message, true); }
+}
+// نافذة سبب الرفض (اختياري): رسالة جاهزة أو نص بإيدك أو من غير سبب
+const REJECT_PRESETS = ["الصورة مش واضحة", "الوش مش ظاهر كويس", "الإضاءة وحشة، صوّر تاني", "مش سيلفي / مش صورتك", "الصورة مكررة", "صورة مش مناسبة للعرض"];
+function askReason(count) {
+  return new Promise((resolve) => {
+    const m = $("rj-modal"), t = $("rj-text"), pills = $("rj-pills");
+    $("rj-title").textContent = count > 1 ? `رفض ${count} صور` : "رفض الصورة";
+    t.value = ""; pills.textContent = "";
+    const mark = () => [...pills.children].forEach((b) => b.classList.toggle("on", b.textContent === t.value));
+    for (const r of REJECT_PRESETS) {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = r;
+      b.onclick = () => { t.value = t.value === r ? "" : r; mark(); };
+      pills.appendChild(b);
+    }
+    t.oninput = mark;
+    const done = (v) => { m.hidden = true; document.removeEventListener("keydown", key); resolve(v); };
+    const key = (e) => { if (e.key === "Escape") done(null); else if (e.key === "Enter" && document.activeElement === t) done({ reason: t.value.trim() }); };
+    $("rj-ok").onclick = () => done({ reason: t.value.trim() });
+    $("rj-no").onclick = () => done(null);
+    m.onclick = (e) => { if (e.target === m) done(null); };
+    document.addEventListener("keydown", key);
+    m.hidden = false; setTimeout(() => t.focus(), 50);
+  });
+}
+async function reject(ids) {
+  if (!ids.length) return;
+  const res = await askReason(ids.length);
+  if (!res) return;   // اتلغى
+  const reason = res.reason;
+  const nums = numsOf(ids), ns = ids.map((id) => allPhotos.find((x) => x.id === id)?.n);
+  try {
+    for (const part of chunks(ids, 100)) {
+      await adminBatch((b) => {
+        deletePhotoOps(b, part);
+        if (reason) part.forEach((id) => { const p = allPhotos.find((x) => x.id === id); if (p) b.set(doc(db, "rejections", String(p.n)), { reason, t: serverTimestamp() }); });
+      });
+    }
+    ids.forEach((id) => psel.delete(id));
+    say("msg", `اتحذف ${ids.length} صورة مرفوضة ✅`);
+    logAct("reject", `${ids.length} صورة ${nums}${reason ? " — السبب: " + reason : ""}`.trim());
+  } catch (e) { say("msg", "فشل: " + e.message, true); }
+}
+$("p-all").onclick = () => { pendingList.forEach((p) => psel.add(p.id)); drawPending(); };
+$("p-none").onclick = () => { psel.clear(); drawPending(); };
+$("p-ok").onclick = () => approve([...psel]);
+$("p-ok-all").onclick = () => approve(pendingList.map((p) => p.id));
+$("p-rej").onclick = () => reject([...psel]);
+function resplit() {
+  const live = wallFrom ? allPhotos.filter((p) => !isArchived(p)) : allPhotos;   // من غير المؤرشف
+  photos = live.filter(isVisible);          // اللي على اللوحات (الموافَق عليه أو عدّت مدته)
+  pendingList = live.filter((p) => !isVisible(p));     // في انتظار المراجعة
+  selected = new Set([...selected].filter((id) => photos.some((p) => p.id === id)));
+  psel = new Set([...psel].filter((id) => pendingList.some((p) => p.id === id)));
+}
+let rvMode = "instant", rvDelay = 60;
+$("rv-mode").onchange = () => { $("rv-delay-wrap").style.display = $("rv-mode").value === "delay" ? "" : "none"; };
+$("rv-save").onclick = async () => {
+  const mode = $("rv-mode").value, delay = Math.round(Number($("rv-delay").value));
+  if (mode === "delay" && !(delay >= 1 && delay <= 3600)) return say("msg", "التأخير من 1 لـ 3600 ثانية.", true);
+  try {
+    // autoApprove بتقراه القواعد: فوري = true، (بتأخير أو يدوي) = false عشان الصور تتعلّم pending
+    await adminBatch((b) => b.set(doc(db, "meta", "control"), { reviewMode: mode, reviewDelaySec: mode === "delay" ? delay : rvDelay, autoApprove: mode === "instant" }, { merge: true }));
+    logAct("mode", mode === "instant" ? "فوري" : mode === "delay" ? `موافقة تلقائية بعد ${delay} ث` : "يدوي");
+    say("msg", mode === "instant" ? "الوضع فوري: الصور بتظهر على الشاشة مباشرة ✅" : mode === "delay" ? `موافقة تلقائية بعد ${delay} ث ✅` : "الوضع يدوي: الصور بتستنى موافقتك ✅");
+    if (mode === "instant" && pendingList.length && confirm(`فيه ${pendingList.length} صورة مستنية. توافق عليهم كلهم دلوقتي؟`)) approve(pendingList.map((p) => p.id));
+  } catch (err) { say("msg", "فشل: " + err.message, true); }
+};
+
+// ---------- فحص المحتوى ----------
+const scanQueue = [], scanning = new Set(); let scanRunning = false, scanStarted = false; const scanFails = new Set();
+const unscanned = () => allPhotos.filter((p) => !p.mod && !p.demo && p.img);
+function updateScanUI() {
+  $("scan-st").textContent = scanOn ? (MOD.scannerReady() ? "شغّال: كل صورة جديدة بتتفحص" : "شغّال (بيجهّز النماذج...)") : "مقفول";
+  $("scan-n").textContent = unscanned().length;
+  $("scan-warn").textContent = scanOn && rvMode === "instant" ? "⚠️ الوضع فوري: الصورة بتظهر قبل ما تتفحص. استخدم موافقة بتأخير أو يدوي عشان الفحص يمنع الظهور." : (scanFails.size ? `تعذّر فحص ${scanFails.size} صورة (دوس "افحص" تحاول تاني).` : "");
+}
+async function startScanner() {
+  if (scanStarted && MOD.scannerReady()) return;
+  const prog = $("scan-prog"), bar = $("scan-bar"), txt = $("scan-ptxt");
+  prog.hidden = false;
+  const off = MOD.onScanProgress((p) => { bar.style.width = p.pct + "%"; txt.textContent = p.ready ? "✅ نماذج الفحص جاهزة" : `📦 ${p.text || "تحميل نماذج الفحص"} — ${p.pct}% (${p.doneMB.toFixed(1)} من ${p.totalMB.toFixed(0)} MB، مرة واحدة)`; });
+  try { await MOD.loadScanner(); scanStarted = true; txt.textContent = "✅ نماذج الفحص جاهزة"; setTimeout(() => { if (MOD.scannerReady()) prog.hidden = true; }, 2500); }
+  finally { off(); updateScanUI(); }
+}
+let scanWarming = false;
+function warmScanner() {   // بنحمّل النماذج أول ما الفحص يتفعّل (مش لما أول صورة توصل)
+  if (!scanOn || scanWarming || (scanStarted && MOD.scannerReady())) return;
+  scanWarming = true;
+  startScanner().catch((e) => say("msg", "فشل تحميل نماذج الفحص: " + (e.message || e), true)).finally(() => { scanWarming = false; });
+}
+function enqueueScans(all) {
+  if (!scanOn) return;
+  for (const p of unscanned()) {
+    if (scanning.has(p.id)) continue;
+    const recent = p.t && p.t.toMillis ? Date.now() - p.t.toMillis() < 15 * 60e3 : true;
+    if (all === true || p.pending === true || recent) { scanning.add(p.id); scanQueue.push(p.id); scanFails.delete(p.id); }
+  }
+  updateScanUI(); pumpScan();
+}
+async function pumpScan() {
+  if (scanRunning || !scanQueue.length || !scanOn) return;
+  scanRunning = true;
+  try {
+    await startScanner();
+    while (scanQueue.length && scanOn) {
+      const id = scanQueue.shift(), p = allPhotos.find((x) => x.id === id);
+      if (!p || p.mod) { scanning.delete(id); continue; }
+      try {
+        const r = await MOD.scanImage(p.img, scanSens);
+        const mod = { s: r.s, h: r.h, f: r.f, by: "auto" }; if (r.why.length) mod.w = r.why.join("+");
+        await adminBatch((b) => b.update(doc(db, "photos", id), { mod }));
+      } catch (e) { console.warn("scan failed", id, e); scanFails.add(id); }
+      scanning.delete(id);
+    }
+  } catch (e) { say("msg", "فشل تحميل نماذج الفحص: " + (e.message || e), true); }
+  finally { scanRunning = false; updateScanUI(); }
+}
+$("scan-on").onchange = async (e) => {
+  const on = e.target.checked;
+  await ctlSet({ scanOn: on }, on ? "فحص المحتوى شغّال 🧪" : "فحص المحتوى اتقفل");
+  logAct("scan", on ? "شغّل فحص المحتوى" : "قفل فحص المحتوى");
+};
+$("scan-sens").onchange = () => ctlSet({ scanSens: $("scan-sens").value }, "الحساسية اتغيّرت (بتسري على الصور الجديدة)");
+$("scan-hold").onchange = (e) => ctlSet({ scanHold: e.target.checked }, e.target.checked ? "الصورة اللي ما اتفحصتش هتستنى" : "الصورة هتنزل بالوقت حتى لو ما اتفحصتش");
+$("scan-run").onclick = () => { if (!scanOn) return say("msg", "شغّل فحص المحتوى الأول.", true); enqueueScans(true); say("msg", `بيفحص ${scanQueue.length} صورة...`); };
+async function flagManual(id) {
+  const p = allPhotos.find((x) => x.id === id); if (!p) return;
+  try {
+    await adminBatch((b) => b.update(doc(db, "photos", id), { mod: { s: p.mod ? p.mod.s : 0, h: p.mod ? !!p.mod.h : false, f: true, by: "manual", w: "manual" } }));
+    say("msg", "اتعلّمت كمشبوهة 🚩"); logAct("flag", `صورة ${numsOf([id])}`);
+  } catch (e) { say("msg", "فشل: " + e.message, true); }
+}
+let knownFlagged = new Set(), firstFlagLoad = true;
+function notifyFlagged() {
+  const cur = pendingList.filter((p) => blocked(p));
+  const fresh = cur.filter((p) => !knownFlagged.has(p.id));
+  cur.forEach((p) => knownFlagged.add(p.id));
+  if (firstFlagLoad) { firstFlagLoad = false; return; }
+  if (fresh.length) { say("msg", fresh.length === 1 ? "⚠️ صورة مشبوهة محتاجة مراجعتك" : `⚠️ ${fresh.length} صور مشبوهة محتاجة مراجعتك`); playAlert(); }
+}
+function playAlert() {
+  if (!sndOn) return;
+  const c = getCtx(); if (!c) return; if (c.state === "suspended") c.resume();
+  [0, 0.2, 0.4].forEach((d) => {
+    const t = c.currentTime + d, o = c.createOscillator(), g = c.createGain();
+    o.type = "square"; o.frequency.setValueAtTime(1250, t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.17);
+  });
+}
+
+// ---- صوت التنبيه + إشعار الصور الجديدة (من غير refresh) ----
+let sndOn = true, sndQuiet = true;
+try { sndOn = localStorage.getItem("t11snd") !== "0"; sndQuiet = localStorage.getItem("t11sndq") !== "0"; } catch {}
+$("snd-on").checked = sndOn; $("snd-quiet").checked = sndQuiet;
+$("snd-on").onchange = (e) => { sndOn = e.target.checked; try { localStorage.setItem("t11snd", sndOn ? "1" : "0"); } catch {} if (sndOn) playBeep(); };
+$("snd-quiet").onchange = (e) => { sndQuiet = e.target.checked; try { localStorage.setItem("t11sndq", sndQuiet ? "1" : "0"); } catch {} };
+let actx = null;
+const getCtx = () => { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch {} } return actx; };
+addEventListener("click", () => { const c = getCtx(); if (c && c.state === "suspended") c.resume(); });
+function playBeep() {
+  const c = getCtx(); if (!c) return;
+  if (c.state === "suspended") c.resume();
+  const t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+  o.type = "sine"; o.frequency.setValueAtTime(880, t); o.frequency.setValueAtTime(1175, t + 0.09);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+  o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.26);
+}
+$("snd-test").onclick = playBeep;
+const beeps = [];
+function beepPolicy() {
+  if (!sndOn) return;
+  const now = Date.now();
+  while (beeps.length && now - beeps[0] > 20000) beeps.shift();
+  const many = beeps.length >= 3;                       // 3 تنبيهات في آخر 20 ث = زحمة
+  const gap = sndQuiet && many ? 10000 : 600;           // وقت الزحمة: صوت واحد كل 10 ث
+  if (beeps.length && now - beeps[beeps.length - 1] < gap) return;
+  beeps.push(now); playBeep();
+}
+let knownPending = new Set(), firstPendingLoad = true;
+function notifyNew() {
+  const fresh = pendingList.filter((p) => !knownPending.has(p.id));
+  pendingList.forEach((p) => knownPending.add(p.id));
+  if (firstPendingLoad) { firstPendingLoad = false; return; }
+  if (fresh.length) { say("msg", fresh.length === 1 ? "📷 صورة جديدة للمراجعة" : `📷 ${fresh.length} صور جديدة للمراجعة`); beepPolicy(); }
+}
+// الصورة اللي ليها موافقة تلقائية: لما وقتها يعدّي بتتحول لـ "ظاهرة" من نفسها، والعدّاد بيتحدّث كل ثانية
+setInterval(() => {
+  const now = Date.now();
+  if (pendingList.some((p) => isVisible(p))) {
+    resplit(); draw(); drawPending();
+  }
+  document.querySelectorAll("#p-grid .cd").forEach((el) => {
+    const left = Math.ceil((Number(el.dataset.due) - now) / 1000);
+    el.textContent = left > 0 ? `⏳ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "ظهرت";
+  });
+}, 1000);
+
+// ---------- إيه المعروض على الشاشة دلوقتي وإمتى هيتبدل ----------
+let wall = null, ctlPinned = false;
+const rangeOf = (bi, size) => {
+  const l = photos.slice(bi * size, (bi + 1) * size);
+  return l.length ? `#${l[0].n}–#${l[l.length - 1].n}` : "—";
+};
+function wallBoardIndex() {
+  if (!wall || wall.from == null) return -1;
+  const i = photos.findIndex((p) => p.n === wall.from);
+  return i < 0 ? -1 : Math.floor(i / (wall.size || boardSize));
+}
+function applyWallMarks() {
+  const on = wallBoardIndex();
+  document.querySelectorAll("#grid .board").forEach((sec) => {
+    const is = Number(sec.dataset.bi) === on;
+    sec.classList.toggle("onscreen", is);
+    const t = sec.querySelector(".onair"); if (t) t.hidden = !is;
+  });
+}
+function renderWall() {
+  const el = $("live-info"); if (!el) return;
+  if (!wall) { el.innerHTML = '<div class="lt"><span class="dot"></span><span>الشاشة لسه ماتصلتش (افتح /wall على شاشة العرض)</span></div>'; return; }
+  const age = Date.now() - wall.tms, online = age < 100000;
+  let line2 = "", pct = 0;
+  if (wall.pinned) {
+    line2 = "📌 اللوحة مثبّتة على الشاشة (مفيش تبديل لحد ما تلغي التثبيت)";
+  } else if (wall.inMs == null || wall.nextBoard == null) {
+    line2 = "مفيش تبديل (فيه لوحة واحدة بس)";
+  } else {
+    const left = wall.inMs - age;
+    const nxt = `لوحة ${wall.nextBoard + 1} (${rangeOf(wall.nextBoard, wall.size)})`;
+    line2 = left > 0 ? `هتتبدل بعد <b>${Math.ceil(left / 1000)} ث</b> بـ ${nxt}` : `بتتبدل حالًا بـ ${nxt}`;
+    pct = Math.max(0, Math.min(100, (1 - left / Math.max(wall.inMs, 1000)) * 100));
+    if (!online) line2 = "التبديل واقف لأن الشاشة مش باعتة إشارة";
+  }
+  el.innerHTML = `<div class="lt"><span class="dot ${online ? "on" : ""}"></span><span>${online ? "الشاشة متصلة" : "مفيش إشارة من الشاشة (مقفولة؟)"}</span>
+    <span>📺 المعروض الآن: لوحة <b>${wall.board + 1}</b> من ${wall.boards} · الصور ${wall.from == null ? "—" : `#${wall.from}–#${wall.to}`} (${wall.count})</span></div>
+    <div class="muted">${line2}</div><div class="pb"><i style="width:${pct}%"></i></div>`;
+  applyWallMarks();
+}
+setInterval(renderWall, 500);
+const ctlSet = async (patch, okMsg) => {
+  try { await adminBatch((b) => b.set(doc(db, "meta", "control"), patch, { merge: true })); if (okMsg) say("msg", okMsg); }
+  catch (e) { say("msg", "فشل: " + e.message, true); }
+};
+$("btn-ext10").onclick = () => ctlSet({ extend: { ms: 10000, at: serverTimestamp() } }, "زوّدت 10 ثواني قبل التبديل ✅");
+$("btn-ext30").onclick = () => ctlSet({ extend: { ms: 30000, at: serverTimestamp() } }, "زوّدت 30 ثانية قبل التبديل ✅");
+$("btn-pin").onclick = () => ctlSet({ pinned: !ctlPinned }, ctlPinned ? "اتلغى التثبيت والتبديل كمّل ✅" : "اللوحة اتثبتت على الشاشة ✅");
+$("btn-rot").onclick = () => {
+  const a = Number($("rot-sec").value), b = Number($("idle-sec").value);
+  if (!(a >= 2 && a <= 600) || !(b >= 0 && b <= 3600)) return say("msg", "التبديل من 2 لـ 600 ثانية، والانتظار من 0 لـ 3600.", true);
+  ctlSet({ boardSec: Math.round(a), idleSec: Math.round(b) }, `التبديل كل ${Math.round(a)} ث ✅`);
+};
+
+$("btn-all").onclick = () => { selected = new Set(photos.map((p) => p.id)); draw(); };
+$("btn-none").onclick = () => { selected.clear(); draw(); };
+
+// حذف صور: ولو الصورة ليها كود، بنفك ارتباطه (claim) عشان صاحب الكارت يقدر يصوّر تاني
+const deletePhotoOps = (b, ids) => ids.forEach((id) => {
+  b.delete(doc(db, "photos", id));
+  const p = allPhotos.find((x) => x.id === id);
+  if (p?.code) b.delete(doc(db, "claims", p.code));
+});
+
+// تحويل صور موجودة لـ VIP (أو إلغاؤه) من الأدمن: الشاشة بتعرضها في نص اللوحة بإطار ذهبي وحركة الدخول
+const setVip = (on) => async () => {
+  const ids = [...selected].filter((id) => { const p = allPhotos.find((x) => x.id === id); return p && !!p.vip !== on; });
+  if (!ids.length) return say("msg", on ? "الصور المحددة كلها VIP أصلًا." : "مفيش VIP في الصور المحددة.");
+  if (!confirm(on ? `تحويل ${ids.length} صورة لـ VIP؟ هتظهر في نص الشاشة بحركة مميزة.` : `إلغاء الـ VIP من ${ids.length} صورة؟`)) return;
+  try {
+    for (const part of chunks(ids, 100)) await adminBatch((b) => part.forEach((id) => b.update(doc(db, "photos", id), { vip: on })));
+    say("msg", on ? `اتحوّلت ${ids.length} صورة لـ VIP ✅` : `اتشال الـ VIP من ${ids.length} صورة ✅`);
+    logAct(on ? "vip_set" : "vip_unset", `${ids.length} صورة ${numsOf(ids)}`.trim()); selected.clear(); draw();
+  } catch (e) { say("msg", "فشل: " + e.message, true); }
+};
+$("btn-vip-on").onclick = setVip(true); $("btn-vip-off").onclick = setVip(false);
+
+// لف صورة مقلوبة/نايمة: ربع لفة مع عقارب الساعة، والشاشة بتحدّثها لوحدها
+const rot90 = (src) => new Promise((res, rej) => {
+  const im = new Image();
+  im.onload = () => {
+    const c = document.createElement("canvas"); c.width = im.naturalHeight; c.height = im.naturalWidth;
+    const g = c.getContext("2d"); g.imageSmoothingQuality = "high";
+    g.translate(c.width, 0); g.rotate(Math.PI / 2); g.drawImage(im, 0, 0);
+    let q = 0.9, out = c.toDataURL("image/jpeg", q);
+    while (out.length > 240000 && q > 0.5) { q -= 0.08; out = c.toDataURL("image/jpeg", q); }
+    out.length < 250000 ? res(out) : rej(new Error("الصورة كبيرة"));
+  };
+  im.onerror = () => rej(new Error("مقدرتش أقرا الصورة")); im.src = src;
+});
+// بيشتغل على صور الشاشة وصور الأرشيف (نفس مستند الصورة)
+async function rotateIds(ids) {
+  ids = ids.filter((id) => allPhotos.some((x) => x.id === id));
+  if (!ids.length) return say("msg", "حدّد صور الأول.", true);
+  say("msg", `بلف ${ids.length} صورة...`);
+  try {
+    for (const part of chunks(ids, 20)) {
+      const imgs = await Promise.all(part.map((id) => rot90(allPhotos.find((x) => x.id === id).img)));
+      await adminBatch((b) => part.forEach((id, i) => b.update(doc(db, "photos", id), { img: imgs[i] })));
+    }
+    say("msg", `اتلفّت ${ids.length} صورة ↻ ✅`);
+    logAct("rotate", `${ids.length} صورة ${numsOf(ids)}`.trim());
+  } catch (e) { say("msg", "فشل اللف: " + e.message, true); }
+}
+$("btn-rot90").onclick = async () => { $("btn-rot90").disabled = true; await rotateIds([...selected]); $("btn-rot90").disabled = selected.size === 0; };
+
+$("btn-del").onclick = async () => {
+  const ids = [...selected];
+  if (!ids.length || !confirm(`حذف ${ids.length} صورة؟`)) return;
+  const nums = numsOf(ids);
+  say("msg", "جاري الحذف...");
+  try {
+    for (const part of chunks(ids, 100)) await adminBatch((b) => deletePhotoOps(b, part));
+    selected.clear(); say("msg", "تم الحذف ✅"); logAct("wall_delete", `${ids.length} صورة ${nums}`.trim());
+  } catch (e) { say("msg", "فشل الحذف: " + e.message, true); }
+};
+
+$("btn-reload").onclick = async () => {
+  try {
+    await adminBatch((b) => b.set(doc(db, "meta", "control"), { reload: serverTimestamp() }, { merge: true }));
+    say("msg", "اتبعت أمر تحديث للشاشة ✅");
+  } catch (e) { say("msg", "فشل: " + e.message, true); }
+};
+
+$("btn-reset").onclick = async () => {
+  if (!confirm("هيتمسح كل الصور ويبدأ الترقيم من الأول. متأكد؟")) return;
+  if (!confirm("آخر تأكيد: مفيش رجوع. تمسح الكل؟")) return;
+  say("msg", "جاري المسح...");
+  try {
+    const ids = allPhotos.map((p) => p.id);
+    const parts = chunks(ids, 100);
+    if (!parts.length) parts.push([]);
+    for (let i = 0; i < parts.length; i++) {
+      await adminBatch((b) => {
+        deletePhotoOps(b, parts[i]);
+        if (i === parts.length - 1) b.delete(doc(db, "meta", "counter"));
+      });
+    }
+    selected.clear(); say("msg", "تم مسح كل الصور. الترقيم هيبدأ من 1 ✅"); logAct("reset", `${ids.length} صورة`);
+  } catch (e) { say("msg", "فشل المسح: " + e.message, true); }
+};
+
+// ---------- صور تجريبية ----------
+const rnd = (a) => a[Math.floor(Math.random() * a.length)];
+function fakeAvatar() {
+  const S = 560, c = document.createElement("canvas"); c.width = c.height = S;
+  const g = c.getContext("2d"), hue = Math.floor(Math.random() * 360);
+  const bg = g.createLinearGradient(0, 0, S, S);
+  bg.addColorStop(0, `hsl(${hue},70%,70%)`); bg.addColorStop(1, `hsl(${(hue + 50) % 360},70%,45%)`);
+  g.fillStyle = bg; g.fillRect(0, 0, S, S);
+  g.fillStyle = `hsl(${Math.floor(Math.random() * 360)},55%,40%)`;           // القميص
+  g.beginPath(); g.ellipse(S / 2, S + 20, 230, 190, 0, 0, Math.PI * 2); g.fill();
+  const skin = rnd(["#f5d0b0", "#e0ac84", "#c68642", "#8d5524", "#f1c27d"]);
+  const hair = rnd(["#2b1b10", "#5a3825", "#a0522d", "#d9b36c", "#111", "#8a8a8a"]);
+  g.fillStyle = skin; g.fillRect(S / 2 - 45, 330, 90, 90);                    // الرقبة
+  g.fillStyle = hair; g.beginPath(); g.arc(S / 2, 255, 150, Math.PI * 0.95, Math.PI * 2.05); g.fill();
+  g.fillStyle = skin; g.beginPath(); g.ellipse(S / 2, 265, 125, 148, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = hair; g.beginPath(); g.ellipse(S / 2, 150, 135, 62, 0, Math.PI, Math.PI * 2); g.fill();
+  g.fillStyle = "#222";
+  for (const dx of [-48, 48]) { g.beginPath(); g.arc(S / 2 + dx, 250, 12, 0, Math.PI * 2); g.fill(); }
+  if (Math.random() < 0.4) {                                                    // نظارة
+    g.strokeStyle = "#222"; g.lineWidth = 6;
+    for (const dx of [-48, 48]) { g.beginPath(); g.arc(S / 2 + dx, 250, 30, 0, Math.PI * 2); g.stroke(); }
+    g.beginPath(); g.moveTo(S / 2 - 18, 250); g.lineTo(S / 2 + 18, 250); g.stroke();
+  }
+  g.strokeStyle = "#7a2f2f"; g.lineWidth = 8; g.lineCap = "round";
+  g.beginPath(); g.arc(S / 2, 305, 52, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
+  return c.toDataURL("image/jpeg", 0.8);
+}
+const addDemoPhoto = (forceVip) => runTransaction(db, async (tx) => {
+  const cref = doc(db, "meta", "counter"), s = await tx.get(cref);
+  const n = (s.exists() ? s.data().count : 0) + 1;
+  tx.set(tokenRef, { pw, t: serverTimestamp() });   // يسمح بالصور التجريبية حتى لو الإلزام شغال
+  tx.set(cref, { count: n });
+  const ev = Math.round(Number($("demo-vip").value)) || 0;
+  const data = { img: fakeAvatar(), n, demo: true, t: serverTimestamp() };
+  if (forceVip === true || (forceVip !== false && ev > 0 && n % ev === 0)) data.vip = true;   // كل كام صورة VIP (للتجربة)
+  tx.set(doc(db, "photos", String(n)), data);
+});
+
+let demoRun = false;
+$("btn-demo-start").onclick = async () => {
+  if (demoRun) return;
+  const total = Math.max(1, Math.min(700, Number($("demo-count").value) || 1));
+  const sec = Math.max(0.5, Number($("demo-sec").value) || 3);
+  demoRun = true; $("btn-demo-start").disabled = true; $("btn-demo-stop").disabled = false;
+  let done = 0;
+  try {
+    while (demoRun && done < total) {
+      await addDemoPhoto(); done++;
+      $("demo-msg").textContent = `اتضاف ${done} من ${total}`;
+      if (done < total && demoRun) await new Promise((r) => setTimeout(r, sec * 1000));
+    }
+    $("demo-msg").textContent = (demoRun ? "خلص ✅ " : "اتوقف ") + `(${done} من ${total})`;
+  } catch (e) { $("demo-msg").textContent = "فشل: " + e.message; }
+  demoRun = false; $("btn-demo-start").disabled = false; $("btn-demo-stop").disabled = true;
+};
+$("btn-demo-stop").onclick = () => { demoRun = false; };
+
+const demoOne = (vip) => async () => {
+  try { await addDemoPhoto(vip); $("demo-msg").textContent = vip ? "اتضافت صورة VIP تجريبية ✅ (بص على الشاشة)" : "اتضافت صورة عادية ✅"; }
+  catch (e) { $("demo-msg").textContent = "فشل: " + e.message; }
+};
+$("btn-demo-vip").onclick = demoOne(true);
+$("btn-demo-one").onclick = demoOne(false);
+
+$("btn-demo-clear").onclick = async () => {
+  const ids = photos.filter((p) => p.demo).map((p) => p.id);
+  if (!ids.length) return ($("demo-msg").textContent = "مفيش صور تجريبية.");
+  if (!confirm(`حذف ${ids.length} صورة تجريبية؟ (الصور الحقيقية مش هتتأثر)`)) return;
+  $("demo-msg").textContent = "جاري الحذف...";
+  try {
+    for (const part of chunks(ids, 100)) await adminBatch((b) => deletePhotoOps(b, part));
+    $("demo-msg").textContent = `اتحذف ${ids.length} صورة تجريبية ✅`; logAct("demo_clear", `${ids.length} صورة`);
+  } catch (e) { $("demo-msg").textContent = "فشل الحذف: " + e.message; }
+};
+
+// ---------- معرض اليوم (رفع + فهرس الوشوش) ----------
+// الفهرس: gidx/c0, c1.. كل مستند فيه items:[{id, f:[{b:[x,y,w,h], d:"بصمة"}]}] + meta/gallery فيها عدد المستندات
+let gal = { chunks: [] }, galLoaded = false, galLoading = false, galBusy = false;
+const galThumbs = new Map(), gsel = new Set();
+const galItems = () => gal.chunks.flatMap((c) => c.items);
+const galFacesN = () => galItems().reduce((s, it) => s + it.f.length, 0);
+const CHUNK_MAX = 400000;
+const jlen = (o) => JSON.stringify(o, (k, v) => (v instanceof Bytes ? "x".repeat(v.toUint8Array().length) : v)).length;   // حجم تقريبي (البايتات بتتحسب بطولها)
+const toBytes = (i8) => Bytes.fromUint8Array(new Uint8Array(i8.buffer, i8.byteOffset, i8.byteLength));
+const isOldIdx = (it) => it.f.length > 0 && !!it.f[0].d && it.f[0].d.length !== FACES.DESC_B64;   // بصمات النموذج القديم: لازم تتعاد   // حجم مستند الفهرس بالحروف (الحد 1MB)
+
+async function loadGallery() {
+  if (galLoaded || galLoading) return;
+  galLoading = true;
+  try {
+    const m = await getDoc(doc(db, "meta", "gallery"));
+    const n = m.exists() ? (m.data().chunks || 0) : 0, arr = [];
+    for (let i = 0; i < n; i++) {
+      const s = await getDoc(doc(db, "gidx", "c" + i));
+      arr.push({ items: s.exists() ? (s.data().items || []) : [] });
+    }
+    gal.chunks = arr; galLoaded = true;
+  } catch (e) { say("gal-msg", "مقدرتش أقرا المعرض: " + e.message, true); }
+  galLoading = false; drawGallery();
+}
+
+// تحميل الصور المصغّرة على دفعات (الأدمن مفيش له قراءة قايمة، فبنجيبها بالـ id)
+const thumbQ = []; let thumbActive = 0;
+function wantThumb(id, img) {
+  if (galThumbs.has(id)) { img.src = galThumbs.get(id); return; }
+  thumbQ.push({ id, img }); pumpThumbs();
+}
+function pumpThumbs() {
+  while (thumbActive < 6 && thumbQ.length) {
+    const { id, img } = thumbQ.shift(); thumbActive++;
+    (async () => {
+      try {
+        const ref = doc(db, "gthumbs", id); let s;
+        try { s = await getDocFromCache(ref); } catch { s = await getDoc(ref); }
+        if (s.exists()) { galThumbs.set(id, s.data().th); img.src = s.data().th; }
+      } catch {}
+      thumbActive--; pumpThumbs();
+    })();
+  }
+}
+
+// ---------- مساحة التخزين (تقدير) ----------
+let capMB = 900;
+try { const v = Number(localStorage.getItem("t11cap")); if (v >= 100 && v <= 1024) capMB = v; } catch {}
+const AVG_DEFAULT = 260000;
+function usageNums() {
+  const items = galItems(), known = items.filter((it) => it.b > 0);
+  const avg = known.length ? known.reduce((a, it) => a + it.b, 0) / known.length : AVG_DEFAULT;
+  const wall = allPhotos.reduce((a, p) => a + (p.img ? p.img.length : 0) + 150, 0);
+  const idx = galFacesN() * 760 + items.length * 140;
+  const gall = items.reduce((a, it) => a + (it.b > 0 ? it.b : avg), 0) + idx;
+  const total = wall + gall + 1.5e6;
+  const cap = capMB * 1e6, rem = Math.max(0, cap - total);
+  return { items, avg, wall, gall, total, cap, rem, more: Math.floor(rem / (avg + 700)), all: Math.floor(Math.max(0, cap - wall - 1.5e6) / (avg + 700)), known: known.length };
+}
+const mb = (b) => (b / 1e6).toFixed(b > 99e6 ? 0 : 1) + " MB";
+function drawStore() {
+  const u = usageNums(), pct = Math.min(100, u.total / u.cap * 100);
+  const bar = $("st-bar"); bar.style.width = pct + "%"; bar.style.background = pct < 70 ? "#2e9e5b" : pct < 90 ? "#d98a00" : "#c62828";
+  const chip = (t) => `<span class="chip">${t}</span>`;
+  $("st-chips").innerHTML = [
+    `مستخدم ≈ <b>${mb(u.total)}</b> (${Math.round(pct)}%)`,
+    `متبقي ≈ <b>${mb(u.rem)}</b>`,
+    `تسع تقريبًا <b>${u.more}</b> صورة كمان`,
+  ].map(chip).join("");
+  $("st-more").innerHTML = [
+    `متوسط الصورة ≈ <b>${Math.round(u.avg / 1024)} KB</b>${u.known ? "" : " (افتراضي)"}`,
+    `إجمالي المعرض المتوقع ≈ <b>${u.items.length + u.more}</b> صورة`,
+    `الحائط ${mb(u.wall)} · المعرض ${mb(u.gall)}`,
+  ].map(chip).join("");
+  estimateSelected();
+}
+function estimateSelected() {
+  const n = [...($("gal-files").files || [])].filter((f) => f.type.startsWith("image/")).length;
+  const el = $("gal-sel-est"); if (!el) return;
+  $("dropz").querySelector("b").textContent = n ? `${n} صورة مختارة — دوس أو اسحب لتغيير الاختيار` : "اسحب الصور هنا أو دوس للاختيار";
+  if (!n) { el.textContent = ""; return; }
+  const u = usageNums(), est = n * perPhoto(u);
+  el.textContent = `المختار ${n} صورة ≈ ${mb(est)} بعد الضغط · ${est > u.rem ? "⚠️ أكتر من المتبقي (" + mb(u.rem) + ")" : "هيفضل ≈ " + mb(u.rem - est)}`;
+  el.style.color = est > u.rem ? "var(--bad)" : "";
+}
+{
+  const dz = $("dropz");
+  ["dragenter", "dragover"].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove("over"); }));
+  dz.addEventListener("drop", (e) => {
+    const fs = [...e.dataTransfer.files].filter((f) => f.type.startsWith("image/"));
+    if (!fs.length) return;
+    const dt = new DataTransfer(); fs.forEach((f) => dt.items.add(f));
+    $("gal-files").files = dt.files; $("gal-files").dispatchEvent(new Event("change"));
+  });
+}
+const galOnText = () => { $("gal-on-s").textContent = $("gal-on").checked ? "شغّال: الزوار يقدروا يدوّروا على صورهم" : "مقفول (الصفحة بتقول \"قريبًا\")"; };
+$("st-cap").value = capMB;
+$("st-cap").onchange = () => { const v = Math.round(Number($("st-cap").value)); if (v >= 100 && v <= 1024) { capMB = v; try { localStorage.setItem("t11cap", String(v)); } catch {} } else $("st-cap").value = capMB; drawStore(); };
+
+// ---------- معرض اليوم: تجميع بوقت الرفع + عارض الصورة ----------
+let galGroup = "none";
+try { galGroup = localStorage.getItem("t11galgroup") || "none"; } catch {}
+$("gal-group").value = galGroup;
+$("gal-group").onchange = () => { galGroup = $("gal-group").value; try { localStorage.setItem("t11galgroup", galGroup); } catch {} drawGallery(); };
+let galOrder = [];   // ترتيب الصور المعروضة (للتنقل في العارض)
+const fmtDay = (t) => new Date(t).toLocaleDateString("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "long" });
+const fmtHour = (t) => { const d = new Date(t); return fmtDay(t) + " · " + d.toLocaleTimeString("ar-EG-u-nu-latn", { hour: "numeric", minute: "2-digit", hour12: true }).replace(/:\d\d/, ":00"); };
+function groupLabel(it) {
+  if (!it.u) return "وقت الرفع غير معروف";
+  return galGroup === "hour" ? fmtHour(it.u) : fmtDay(it.u);
+}
+const MAG_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.9-4.9"/></svg>';
+const fmtBytes = (n) => n >= 1048576 ? (n / 1048576).toFixed(2) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
+let galInfo = { name: false, dim: false, size: false };
+try { galInfo = { name: localStorage.getItem("t11gi_name") === "1", dim: localStorage.getItem("t11gi_dim") === "1", size: localStorage.getItem("t11gi_size") === "1" }; } catch {}
+$("gi-name").checked = galInfo.name; $("gi-dim").checked = galInfo.dim; $("gi-size").checked = galInfo.size;
+$("gi-name").onchange = $("gi-dim").onchange = $("gi-size").onchange = () => {
+  galInfo = { name: $("gi-name").checked, dim: $("gi-dim").checked, size: $("gi-size").checked };
+  try { localStorage.setItem("t11gi_name", galInfo.name ? "1" : "0"); localStorage.setItem("t11gi_dim", galInfo.dim ? "1" : "0"); localStorage.setItem("t11gi_size", galInfo.size ? "1" : "0"); } catch {}
+  drawGallery();
+};
+const imgBytes = (it) => it.s ? { n: it.s, est: false } : it.b ? { n: Math.max(0, (it.b - 40000) * 0.75), est: true } : null;
+function drawGallery() {
+  const items = galItems();
+  $("gal-stats").innerHTML = `<span class="chip">الصور <b>${items.length}</b></span><span class="chip">الوشوش <b>${galFacesN()}</b></span>`;
+  $("btn-gal-del").disabled = gsel.size === 0;
+  $("btn-gal-del").textContent = gsel.size ? `حذف المحدد (${gsel.size})` : "حذف المحدد";
+  drawStore();
+  const root = $("gal-grid"); root.textContent = "";
+  if (!items.length) { root.innerHTML = '<div class="empty">لسه مفيش صور في المعرض.</div>'; galOrder = []; return; }
+  // الأحدث الأول
+  const sorted = items.map((it, k) => ({ it, k })).sort((a, b) => ((b.it.u || 0) - (a.it.u || 0)) || (b.k - a.k)).map((x) => x.it);
+  galOrder = sorted.map((it) => it.id);
+  const groups = [];
+  if (galGroup === "none") groups.push({ label: "", list: sorted });
+  else {
+    const m = new Map();
+    for (const it of sorted) { const key = groupLabel(it); if (!m.has(key)) m.set(key, []); m.get(key).push(it); }
+    for (const [label, list] of m) groups.push({ label, list });
+  }
+  for (const gr of groups) {
+    if (gr.label) {
+      const h = document.createElement("div"); h.className = "gh";
+      const faces = gr.list.reduce((a, it) => a + it.f.length, 0);
+      h.innerHTML = `<span>${gr.label}</span><small>${gr.list.length} صورة · ${faces} وش</small><span class="sp"></span>`;
+      const sel = document.createElement("button"); sel.textContent = "تحديد المجموعة";
+      sel.onclick = () => { const all = gr.list.every((it) => gsel.has(it.id)); gr.list.forEach((it) => (all ? gsel.delete(it.id) : gsel.add(it.id))); drawGallery(); };
+      h.appendChild(sel); root.appendChild(h);
+    }
+    const g = document.createElement("div"); g.className = "grid";
+    for (const it of gr.list) {
+      const d = document.createElement("div");
+      d.className = "ph gal" + (gsel.has(it.id) ? " sel" : "");
+      const img = document.createElement("img"); img.alt = ""; d.appendChild(img);
+      const em = document.createElement("em"); em.textContent = it.f.length ? it.f.length + " وش" : "من غير وشوش";
+      if (!it.f.length) em.style.background = "#c62828";
+      if (isOldIdx(it)) { em.textContent = "بصمة قديمة"; em.style.background = "#b45309"; }
+      d.appendChild(em);
+      const z = document.createElement("button"); z.className = "zoom"; z.innerHTML = MAG_SVG; z.title = "فتح الصورة بالتفصيل";
+      z.onclick = (e) => { e.stopPropagation(); openGalLb(it.id); };
+      d.appendChild(z);
+      {
+        const parts = [];
+        if (galInfo.dim && it.w && it.h) parts.push(`${it.w}×${it.h}`);
+        const ib = galInfo.size ? imgBytes(it) : null;
+        if (ib) parts.push((ib.est ? "≈" : "") + fmtBytes(ib.n));
+        if ((galInfo.name && it.n) || parts.length) {
+          const pi = document.createElement("div"); pi.className = "pinfo";
+          if (galInfo.name && it.n) { const a = document.createElement("span"); a.className = "pn"; a.textContent = it.n; a.title = it.n; pi.appendChild(a); }
+          if (parts.length) { const a = document.createElement("span"); a.className = "ps"; a.textContent = parts.join(" · "); pi.appendChild(a); }
+          d.appendChild(pi);
+        }
+      }
+      d.onclick = () => { gsel.has(it.id) ? gsel.delete(it.id) : gsel.add(it.id); d.classList.toggle("sel"); drawGalleryBar(); };
+      d.ondblclick = () => openGalLb(it.id);
+      g.appendChild(d); wantThumb(it.id, img);
+    }
+    root.appendChild(g);
+  }
+}
+
+// عارض الصورة بالتفصيل
+let lbIdx = -1, lbFaces = false, lbToken = 0;
+const fullCache = new Map();
+async function showLb() {
+  const id = galOrder[lbIdx]; if (!id) return closeLb();
+  const it = galItems().find((x) => x.id === id); if (!it) return closeLb();
+  const token = ++lbToken;
+  $("gal-lb").hidden = false; $("lbw").classList.remove("zoom");
+  const when = it.u ? fmtDay(it.u) + " · " + new Date(it.u).toLocaleTimeString("ar-EG-u-nu-latn", { hour: "numeric", minute: "2-digit", hour12: true }) : "وقت الرفع غير معروف";
+  $("lb-meta").textContent = `${lbIdx + 1} / ${galOrder.length} · ${when}${it.b ? " · " + Math.round(it.b / 1024) + " KB" : ""} · ${it.f.length} وش${it.by ? " · رفعها: " + it.by : ""}`;
+  const im = $("lb-img"); im.removeAttribute("src"); $("lb-boxes").textContent = "";
+  let url = fullCache.get(id);
+  if (!url) {
+    try { const sn = await getDoc(doc(db, "gfull", id)); if (sn.exists()) { url = sn.data().img; fullCache.set(id, url); if (fullCache.size > 8) fullCache.delete(fullCache.keys().next().value); } } catch (e) { say("gal-msg", "مقدرتش أحمّل الصورة: " + (e.message || e), true); }
+  }
+  if (token !== lbToken) return;
+  if (url) im.src = url;
+  $("lb-boxes").innerHTML = lbFaces ? it.f.map((f) => `<div class="fb" style="left:${f.b[0] / 10}%;top:${f.b[1] / 10}%;width:${f.b[2] / 10}%;height:${f.b[3] / 10}%"></div>`).join("") : "";
+  $("lb-faces").classList.toggle("primary", lbFaces);
+}
+function openGalLb(id) { lbIdx = galOrder.indexOf(id); if (lbIdx >= 0) showLb(); }
+function closeLb() { $("gal-lb").hidden = true; lbToken++; }
+$("lb-close").onclick = closeLb;
+$("lb-prev").onclick = () => { if (lbIdx > 0) { lbIdx--; showLb(); } };
+$("lb-next").onclick = () => { if (lbIdx < galOrder.length - 1) { lbIdx++; showLb(); } };
+$("lb-faces").onclick = () => { lbFaces = !lbFaces; showLb(); };
+$("lb-img").onclick = () => $("lbw").classList.toggle("zoom");
+$("lb-del").onclick = async () => {
+  const id = galOrder[lbIdx]; if (!id || !confirm("حذف الصورة دي من المعرض؟")) return;
+  try { await deleteGallery([id], false); logAct("gal_delete", "صورة واحدة من العارض"); fullCache.delete(id); if (lbIdx >= galOrder.length) lbIdx = galOrder.length - 1; galOrder.length ? showLb() : closeLb(); } catch (e) { say("gal-msg", "فشل: " + e.message, true); }
+};
+addEventListener("keydown", (e) => {
+  if ($("gal-lb").hidden) return;
+  if (e.key === "Escape") closeLb();
+  else if (e.key === "ArrowLeft") $("lb-next").click();   // الصفحة RTL: يسار = التالي
+  else if (e.key === "ArrowRight") $("lb-prev").click();
+});
+function drawGalleryBar() {
+  $("btn-gal-del").disabled = gsel.size === 0;
+  $("btn-gal-del").textContent = gsel.size ? `حذف المحدد (${gsel.size})` : "حذف المحدد";
+}
+
+async function publishGalleryPhoto(img, th, faces, name, meta) {
+  if (faces.some((f) => !f.d || f.d.length !== FACES.DESC_LEN)) throw new Error("بصمة بالنموذج القديم: الصفحة محتاجة تحديث (Cmd+Shift+R) وبعدين ارفع تاني.");
+  const id = doc(collection(db, "gfull")).id;
+  const entry = { id, f: faces.map((f) => ({ b: [f.box.x, f.box.y, f.box.w, f.box.h], e: toBytes(f.d) })), b: img.length + th.length, u: Date.now(), by: adminName };
+  if (name) entry.n = String(name).slice(0, 48);
+  entry.s = Math.round(img.length * 0.75);                       // حجم الصورة الكاملة بالبايت
+  if (meta && meta.w && meta.h) { entry.w = meta.w; entry.h = meta.h; }   // أبعادها بالبكسل   // b = الحجم بالبايت، u = وقت الرفع
+  const len = jlen(entry);
+  let idx = gal.chunks.length - 1, fresh = false;
+  if (idx < 0 || jlen(gal.chunks[idx]) + len > CHUNK_MAX) { idx = gal.chunks.length; fresh = true; }
+  const newItems = [...(fresh ? [] : gal.chunks[idx].items), entry];
+  const nChunks = fresh ? gal.chunks.length + 1 : gal.chunks.length;
+  await adminBatch((b) => {
+    b.set(doc(db, "gthumbs", id), { th, t: serverTimestamp() });
+    b.set(doc(db, "gfull", id), { img, t: serverTimestamp() });
+    b.set(doc(db, "gidx", "c" + idx), { items: newItems });
+    b.set(doc(db, "meta", "gallery"), { chunks: nChunks, photos: galItems().length + 1, faces: galFacesN() + entry.f.length, v: Date.now() });
+  });
+  if (fresh) gal.chunks.push({ items: newItems }); else gal.chunks[idx].items = newItems;
+  galThumbs.set(id, th);
+  return entry;
+}
+
+// ---------- تفاصيل الرفع: مكبّر وهو شغال، ومصغّر على الجنب لما يخلص (وتقدر تبدّل في أي وقت) ----------
+const upHome = $("up-home"), upHomeParent = upHome.parentNode, upHomeNext = upHome.nextSibling;
+function setUpPanel(open) {
+  $("up-panel").hidden = !open;
+  if (open) $("up-slot").appendChild(upHome); else upHomeParent.insertBefore(upHome, upHomeNext);
+}
+$("up-toggle").onclick = () => setUpPanel(true);
+$("up-collapse").onclick = () => setUpPanel(false);
+$("up-back").onclick = () => setUpPanel(false);
+addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("up-panel").hidden) setUpPanel(false); });
+try { const v = localStorage.getItem("t11upauto"); if (v) $("up-auto").checked = v === "1"; } catch {}
+$("up-auto").onchange = () => { try { localStorage.setItem("t11upauto", $("up-auto").checked ? "1" : "0"); } catch {} };
+const mmss = (ms) => { const t = Math.max(0, Math.round(ms / 1000)); return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); };
+
+// ---------- الضغط الذكي: صورة محتاجة ضغط ولا لا؟ (هدف 300–500KB، والزيادة/النقص البسيط مقبول) ----------
+const smartMax = () => Math.min(600, Math.max(100, Number($("gal-max").value) || 400));
+const perPhoto = (u) => $("gal-mode").value === "smart" ? Math.round(smartMax() * 1024 * 4 / 3 * 0.9) + 60000 : u.avg + 700;
+function syncMode() {
+  const smart = $("gal-mode").value === "smart";
+  $("gal-max-f").style.display = smart ? "" : "none"; $("gal-max-hint").style.display = smart ? "" : "none"; $("gal-smax-f").style.display = smart ? "" : "none"; $("gal-adapt-f").style.display = smart ? "" : "none";
+  $("gal-side").closest("label").style.display = smart ? "none" : ""; $("gal-q").closest("label").style.display = smart ? "none" : "";
+}
+try { const m = localStorage.getItem("t11gm"), x = localStorage.getItem("t11gmax"), sm = localStorage.getItem("t11gsmax"), ad = localStorage.getItem("t11gadapt"); if (m) $("gal-mode").value = m; if (x) $("gal-max").value = x; if (sm) $("gal-smax").value = sm; if (ad) $("gal-adapt").checked = ad === "1"; } catch {}
+$("gal-smax").onchange = () => { try { localStorage.setItem("t11gsmax", $("gal-smax").value); } catch {} };
+$("gal-adapt").onchange = () => { try { localStorage.setItem("t11gadapt", $("gal-adapt").checked ? "1" : "0"); } catch {} };
+$("gal-mode").onchange = () => { try { localStorage.setItem("t11gm", $("gal-mode").value); } catch {} syncMode(); estimateSelected(); };
+$("gal-max").onchange = () => { try { localStorage.setItem("t11gmax", String(smartMax())); } catch {} estimateSelected(); };
+syncMode();
+async function hasExif(file) {   // JPEG فيه EXIF (موقع/كاميرا)؟ الصور اللي جاية من واتساب غالبًا من غيره
+  const b = new Uint8Array(await file.slice(0, 65536).arrayBuffer());
+  if (b[0] !== 0xFF || b[1] !== 0xD8) return true;
+  let i = 2;
+  while (i + 4 < b.length) {
+    if (b[i] !== 0xFF) return false;
+    const m = b[i + 1], len = (b[i + 2] << 8) | b[i + 3];
+    if (m === 0xDA) return false;
+    if (m === 0xE1 && b[i + 4] === 0x45 && b[i + 5] === 0x78 && b[i + 6] === 0x69 && b[i + 7] === 0x66) return true;
+    i += 2 + len;
+  }
+  return false;
+}
+const fileToDataUrl = (f) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); });
+async function smartEncode(bmp, file, wm, maxKB, faces) {
+  const bw = bmp.width || bmp.naturalWidth, bh = bmp.height || bmp.naturalHeight, long = Math.max(bw, bh);
+  // المقاس الأساسي (1600 غالبًا). لو الصورة فيها وشوش كتيرة/صغيرة: بنرفعه لحد 2000 عشان الوش يفضل واضح (وش ≥ ~64px) والحد يزيد لحد +20%
+  let target = Number($("gal-smax").value) || 1600, boost = false;
+  if ($("gal-adapt").checked && faces && faces.length) {
+    const ws = faces.map((f) => f.box.w).sort((a, b) => a - b), med = Math.max(1, ws[ws.length >> 1]);
+    const need = Math.round(64 * 1000 * long / (med * bw));
+    const want = Math.max(need, faces.length >= 20 ? 2000 : 0, faces.length >= 10 ? 1800 : 0);
+    if (want > target) { target = Math.min(2000, want); boost = true; }
+  }
+  if (boost) maxKB = Math.min(600, Math.round(maxKB * 1.2));
+  const maxChars = Math.min(850000, Math.round(maxKB * 1024 * 4 / 3) + 23);
+  // 1) JPEG صغير أصلًا ومن غير EXIF ومن غير ختم: نرفعه زي ما هو (من غير أي ضغط تاني)
+  if (!wm && file.type === "image/jpeg" && file.size <= maxKB * 1024 * 1.12 && !(await hasExif(file))) {
+    const url = await fileToDataUrl(file);
+    if (url.startsWith("data:image/jpeg;base64,") && url.length <= 850000) return { url, how: "الأصل من غير ضغط", w: bw, h: bh };
+  }
+  // 2) غير كده: أكبر مقاس + أعلى جودة بيدخلوا في الحد
+  const sides = [...new Set([Math.min(long, target), ...[2000, 1600, 1400, 1200, 1000, 800].filter((x) => x < target && x <= long)])];
+  // أقل جودة مقبولة وأقل مقاس مقبول (بيتحددوا حسب الحد المطلوب): لو الحد صغير لدرجة تبوّظ الصورة، الحد بيتمدد تلقائي
+  const minQ = 0.70, minSide = maxKB >= 300 ? 1200 : maxKB >= 200 ? 1000 : 800;
+  const usable = sides.filter((x) => x >= Math.min(minSide, long));
+  const cache = {}, cv = (sd) => cache[sd] || (cache[sd] = (() => { const c = FACES.toCanvas(bmp, sd); if (wm) wm(c); return c; })());
+  const encodeAt = (c, limit) => {   // أعلى جودة بتدخل في الحد (أو null لو حتى 0.5 مش داخلة)
+    let url = c.toDataURL("image/jpeg", 0.9); if (url.length <= limit) return { url, q: 0.9 };
+    let lo = 0.5, hi = 0.9; url = c.toDataURL("image/jpeg", lo); if (url.length > limit) return null;
+    let best = { url, q: lo };
+    for (let k = 0; k < 6; k++) { const q = (lo + hi) / 2; url = c.toDataURL("image/jpeg", q); if (url.length <= limit) { best = { url, q }; lo = q; } else hi = q; }
+    return best;
+  };
+  const tag = boost ? " ↑وشوش" : "";
+  const kbOf = (u) => Math.round(u.length * 0.75 / 1024);
+  // 1) جوّه الحد المطلوب بجودة مقبولة
+  for (const sd of usable) {
+    const r = encodeAt(cv(sd), maxChars), c = cv(sd);
+    if (r && r.q >= minQ) return { url: r.url, how: `ضغط ذكي · ${c.width}px${tag} · جودة ${r.q.toFixed(2)}`, w: c.width, h: c.height };
+  }
+  // 2) مش هينفع من غير ما تبوظ: نمدّ الحد (لحد الضعف أو سقف المستند) عشان الجودة تفضل مقبولة
+  const stretch = Math.min(850000, maxChars * 2);
+  for (const sd of usable) {
+    const r = encodeAt(cv(sd), stretch), c = cv(sd);
+    if (r && r.q >= minQ) return { url: r.url, how: `ضغط ذكي · ${c.width}px${tag} · جودة ${r.q.toFixed(2)} · الحد اتمدّ لـ ${kbOf(r.url)}KB عشان الصورة متبوظش`, w: c.width, h: c.height };
+  }
+  // 3) آخر حل: أصغر مقاس مقبول وأعلى جودة داخلة في سقف المستند
+  const sd = usable[usable.length - 1], c = cv(sd), r = encodeAt(c, 850000) || { url: c.toDataURL("image/jpeg", 0.5), q: 0.5 };
+  return { url: r.url, how: `ضغط ذكي · ${c.width}px · جودة ${r.q.toFixed(2)} · أقصى ضغط`, w: c.width, h: c.height };
+}
+
+// ---------- ختم لوجو Together 11 على صور المعرض (بيتحط تلقائي في ركن الصورة) ----------
+try { const v = localStorage.getItem("t11wm"); if (v) $("gal-wm").value = v; } catch {}
+$("gal-wm").onchange = () => { try { localStorage.setItem("t11wm", $("gal-wm").value); } catch {} };
+let wmLogos = null;
+// علامة بنفس شكل صور التنظيم: 4 دواير بيضا فيها لوجوهات (Together · ذوقوا · لجنة جمعة · أسقفية الشباب) متوصلة بشريط أبيض رفيع بيمتد لحافة الصورة
+async function getWatermark(pos) {
+  if (pos === "off") return null;
+  if (!wmLogos) wmLogos = await Promise.all(["logo.png", "org-jemtipi.png", "org-lagna.png", "org-youth.png", "org-it.png"].map(loadImg));
+  return (c) => {
+    const W = c.width, H = c.height, ctx = c.getContext("2d"), m0 = Math.min(W, H);
+    const d = Math.max(24, Math.round(m0 * 0.062)), r = d / 2, gap = d * 0.3, n = wmLogos.length, total = n * d + (n - 1) * gap;
+    const right = pos.endsWith("r"), top = pos.startsWith("t"), pad = d * 0.7, mg = Math.round(m0 * 0.022);
+    const x0 = right ? W - pad - total : pad, cy = top ? mg + r : H - mg - r, rh = Math.max(3, d * 0.2);
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,.35)"; ctx.shadowBlur = d * 0.12; ctx.shadowOffsetY = d * 0.04; ctx.fillStyle = "rgba(255,255,255,.97)";
+    const rx0 = right ? x0 + r : 0, rx1 = right ? W : x0 + total - r;
+    ctx.fillRect(rx0, cy - rh / 2, rx1 - rx0, rh);   // الشريط لحد حافة الصورة
+    for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.arc(x0 + r + i * (d + gap), cy, r, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+    const inner = d * 0.74;
+    wmLogos.forEach((im, i) => {
+      const k = Math.min(inner / im.width, inner / im.height), w = im.width * k, h = im.height * k, cx = x0 + r + i * (d + gap);
+      ctx.drawImage(im, cx - w / 2, cy - h / 2, w, h);
+    });
+  };
+}
+
+// تحميل نماذج التعرف مع شريط تقدّم (بيتخزّنوا في المتصفح فالمرة الجاية فورية)
+let modelsBusy = false;
+async function ensureModels() {
+  if (FACES.modelsReady()) return;
+  const prog = $("gal-prog"), bar = $("gal-bar"), now = $("gal-now");
+  prog.hidden = false; modelsBusy = true;
+  const off = FACES.onModelProgress((p) => {
+    bar.style.width = p.pct + "%";
+    now.textContent = `📦 ${p.text || "تحميل نماذج التعرف"} — ${p.pct}% (${p.doneMB.toFixed(1)} من ${p.totalMB.toFixed(0)} MB، مرة واحدة)`;
+  });
+  try { await FACES.loadNets(["ssd", "rec"]); now.textContent = "✅ نماذج التعرف جاهزة"; bar.style.width = "100%"; }
+  finally { off(); modelsBusy = false; }
+}
+$("gal-files").onchange = () => { estimateSelected(); if (!galBusy) ensureModels().catch((e) => say("gal-msg", "فشل تحميل النماذج: " + (e.message || e), true)); };
+
+function logRow(name) {
+  const r = document.createElement("div");
+  r.style.cssText = "display:flex;gap:8px;align-items:baseline";
+  const n = document.createElement("span"); n.textContent = name; n.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:right";
+  const st = document.createElement("span"); st.style.whiteSpace = "nowrap";
+  r.append(n, st); $("gal-log").appendChild(r);
+  return { set(t, bad) { st.textContent = t; st.style.color = bad ? "var(--bad)" : "inherit"; }, el: r };
+}
+
+$("btn-gal-up").onclick = async () => {
+  const files = [...$("gal-files").files].filter((f) => f.type.startsWith("image/"));
+  if (!files.length) return say("gal-msg", "اختار صور الأول.", true);
+  if (galBusy) return;
+  { const u = usageNums(), est = files.length * perPhoto(u);
+    if (est > u.rem && !confirm(`الصور دي (≈ ${mb(est)}) أكتر من المساحة المتبقية التقديرية (≈ ${mb(u.rem)}). ممكن الرفع يفشل لما المساحة تخلص. تكمل؟`)) return; }
+  galBusy = true; $("btn-gal-up").disabled = true; $("gal-log").textContent = ""; say("gal-msg", "");
+  const total = files.length;
+  const prog = $("gal-prog"), bar = $("gal-bar"), now = $("gal-now");
+  prog.hidden = false; bar.style.width = "0%";
+  let finished = 0, ok = 0, bad = 0, nf = 0, uploaded = 0, curFrac = 0;
+  const upT0 = Date.now();
+  const renderStats = () => {
+    const el = Date.now() - upT0, eff = finished + curFrac, eta = eff > 0.15 ? el * (total / eff - 1) : null;
+    $("up-stats").innerHTML = `<span>⏱ ${mmss(el)}</span>` + (eta != null && finished < total ? `<span>المتبقي ≈ ${mmss(eta)}</span>` : "") +
+      `<span>✅ ${ok} من ${total}</span>` + (bad ? `<span style="color:var(--bad)">❌ ${bad}</span>` : "") + `<span>📦 ${(uploaded / 1e6).toFixed(1)} MB</span><span>🙂 ${nf} وش</span>`;
+  };
+  const statsIv = setInterval(renderStats, 1000);
+  if ($("up-auto").checked) setUpPanel(true);
+  const setNow = (cur, stage, frac) => {
+    curFrac = frac || 0; renderStats();
+    const pct = Math.min(100, Math.round(((finished + (frac || 0)) / total) * 100));
+    bar.style.width = pct + "%";
+    now.textContent = `${cur ? `صورة ${cur} من ${total} — ` : ""}${stage}  ·  خلصت ${ok}${bad ? " · فشلت " + bad : ""} من ${total}  ·  ${pct}%`;
+  };
+  try {
+    await loadGallery();
+    if (!galLoaded) throw new Error("الفهرس مقراش، جرّب تاني.");
+    setNow(0, "📦 بيجهّز نماذج التعرف على الوشوش...");
+    await ensureModels();
+    const side = Number($("gal-side").value), q = Number($("gal-q").value), level = $("gal-level").value;
+    const rows = files.map((f) => { const r = logRow(f.name); r.set("⏳ في الانتظار"); return r; });
+    // الرفع بيتم ورا الكشف (صورة بتترفع وإللي بعدها بتتحلل) وكل صورة بتظهر في المعرض أول ما تخلص
+    let chain = Promise.resolve(), pending = 0;
+    for (let i = 0; i < total; i++) {
+      const row = rows[i], cur = i + 1;
+      row.el.scrollIntoView({ block: "nearest" });
+      try {
+        row.set("📖 بيقرا الصورة"); setNow(cur, "📖 قراءة الصورة", 0);
+        const bmp = await FACES.loadBitmap(files[i]);
+        const faces = await FACES.detectGroupFaces(bmp, level, (p) => {
+          row.set(`🔍 التعرف على الوشوش ${Math.round(p * 100)}%`); setNow(cur, `🔍 التعرف على الوشوش ${Math.round(p * 100)}%`, p * 0.8);
+        });
+        row.set("🗜️ ضغط الصورة"); setNow(cur, "🗜️ ضغط الصورة", 0.85);
+        const wm = await getWatermark($("gal-wm").value);
+        const full = $("gal-mode").value === "smart" ? await smartEncode(bmp, files[i], wm, smartMax(), faces) : FACES.encodeJpeg(bmp, side, q, 850000, wm);
+        const th = FACES.encodeJpeg(bmp, 320, 0.7, 110000, wm);
+        if (bmp.close) bmp.close();
+        row.set("⬆️ في الدور للرفع"); pending++;
+        chain = chain.then(async () => {
+          const upBytes = full.url.length + th.url.length;
+          row.set("⬆️ بيرفع...");
+          await publishGalleryPhoto(full.url, th.url, faces, files[i].name, { w: full.w, h: full.h });
+          uploaded += upBytes;
+          ok++; nf += faces.length; finished++;
+          row.set(`✅ متاحة · ${faces.length} وش · ${Math.round(full.url.length * 0.75 / 1024)}KB${full.how ? " · " + full.how : ""}`, !faces.length);
+          drawGallery();
+        }).catch((e) => { bad++; finished++; row.set("❌ فشل الرفع: " + (e.message || e), true); })
+          .finally(() => { pending--; setNow(0, "شغّال...", 0); });
+        if (pending >= 2) await chain;   // متكبّرش طابور الرفع في الذاكرة
+      } catch (e) { bad++; finished++; row.set("❌ فشل: " + (e.message || e), true); }
+    }
+    setNow(0, "⬆️ بيخلّص آخر رفع...", 0);
+    await chain;
+    setNow(0, "✅ خلصنا", 0); bar.style.width = "100%";
+    say("msg", `اترفع ${ok} من ${total} صورة · ${nf} وش${bad ? " · فشلت " + bad : ""} ✅`);
+    if (ok) logAct("gal_upload", `${ok} من ${total} صورة · ${nf} وش`);
+  } catch (e) { say("gal-msg", "فشل: " + e.message, true); }
+  clearInterval(statsIv); renderStats(); setUpPanel(false);   // لما يخلص: يرجع مصغّر على الجنب
+  galBusy = false; $("btn-gal-up").disabled = false; $("gal-files").value = "";
+};
+
+async function deleteGallery(ids, all) {
+  const set = new Set(ids);
+  const old = gal.chunks;
+  const next = all ? [] : old.map((c) => ({ items: c.items.filter((it) => !set.has(it.id)) }));
+  const nPhotos = next.reduce((s, c) => s + c.items.length, 0);
+  const nFaces = next.reduce((s, c) => s + c.items.reduce((a, it) => a + it.f.length, 0), 0);
+  // الفهرس الأول (عشان محدش يلاقي صورة اتمسحت) وبعدين الصور نفسها
+  const changed = all ? [] : next.map((c, i) => (c.items.length !== old[i].items.length ? i : -1)).filter((i) => i >= 0);
+  for (const part of chunks(changed, 8)) await adminBatch((b) => part.forEach((i) => b.set(doc(db, "gidx", "c" + i), { items: next[i].items })));
+  await adminBatch((b) => {
+    b.set(doc(db, "meta", "gallery"), { chunks: next.length, photos: nPhotos, faces: nFaces, v: Date.now() });
+    if (all) old.forEach((_, i) => b.delete(doc(db, "gidx", "c" + i)));
+  });
+  for (const part of chunks(ids, 100)) {
+    await adminBatch((b) => part.forEach((id) => { b.delete(doc(db, "gthumbs", id)); b.delete(doc(db, "gfull", id)); }));
+  }
+  gal.chunks = next;
+  ids.forEach((id) => { galThumbs.delete(id); gsel.delete(id); });
+  drawGallery();
+}
+
+$("btn-gal-old").onclick = () => { const o = galItems().filter(isOldIdx); o.forEach((it) => gsel.add(it.id)); drawGallery(); say("gal-msg", o.length ? `اتحددت ${o.length} صورة ببصمة قديمة. احذفها وارفعها تاني.` : "مفيش صور ببصمة قديمة ✅"); };
+$("btn-gal-conv").onclick = async () => {
+  const conv = (f) => !!f.d && f.d.length === FACES.DESC_B64;
+  const todo = galItems().reduce((s, it) => s + it.f.filter(conv).length, 0);
+  if (!todo) return say("gal-msg", "الفهرس كله بالصيغة الجديدة بالفعل ✅");
+  if (!confirm(`هتحوّل ${todo} بصمة للصيغة الأصغر بنفس الدقة. مفيش صور بتتمسح. تكمّل؟`)) return;
+  try {
+    const next = gal.chunks.map((c) => ({ items: c.items.map((it) => ({ ...it, f: it.f.map((f) => { if (!conv(f)) return f; return { b: f.b, e: toBytes(FACES.unpackDesc(f.d)) }; }) })) }));
+    for (let i = 0; i < next.length; i++) await adminBatch((b) => b.set(doc(db, "gidx", "c" + i), { items: next[i].items }));
+    await adminBatch((b) => b.set(doc(db, "meta", "gallery"), { chunks: next.length, photos: galItems().length, faces: galFacesN(), v: Date.now() }));
+    gal.chunks = next; drawGallery();
+    say("gal-msg", `اتحوّلت ${todo} بصمة ✅ الفهرس بقى أصغر`); logAct("gal_compact", `${todo} بصمة`);
+  } catch (e) { say("gal-msg", "فشل التحويل: " + e.message, true); }
+};
+$("btn-gal-all").onclick = () => { galItems().forEach((it) => gsel.add(it.id)); drawGallery(); };
+$("btn-gal-none").onclick = () => { gsel.clear(); drawGallery(); };
+$("btn-gal-del").onclick = async () => {
+  const ids = [...gsel];
+  if (!ids.length || !confirm(`حذف ${ids.length} صورة من المعرض؟`)) return;
+  say("gal-msg", "جاري الحذف...");
+  try { await deleteGallery(ids, false); say("gal-msg", `اتحذف ${ids.length} ✅`); logAct("gal_delete", `${ids.length} صورة`); } catch (e) { say("gal-msg", "فشل: " + e.message, true); }
+};
+$("btn-gal-clear").onclick = async () => {
+  const ids = galItems().map((it) => it.id);
+  if (!ids.length) return say("gal-msg", "المعرض فاضي.");
+  if (!confirm(`مسح كل صور المعرض (${ids.length})؟ مش هينفع ترجعها.`)) return;
+  say("gal-msg", "جاري المسح...");
+  try { await deleteGallery(ids, true); say("gal-msg", "اتمسح المعرض ✅"); logAct("gal_clear", `${ids.length} صورة`); } catch (e) { say("gal-msg", "فشل: " + e.message, true); }
+};
+$("gal-on").onchange = async (e) => {
+  const on = e.target.checked;
+  try {
+    await adminBatch((b) => b.set(doc(db, "meta", "control"), { galleryOn: on }, { merge: true }));
+    say("msg", on ? "صفحة البحث شغالة للزوار ✅" : "صفحة البحث اتقفلت ✅"); galOnText();
+  } catch (err) { e.target.checked = !on; say("msg", "فشل: " + err.message, true); }
+};
+$("btn-gal-min").onclick = async () => {
+  const v = Math.round(Number($("gal-min").value));
+  if (!(v >= 30 && v <= 95)) return say("msg", "اكتب رقم من 30 لـ 95.", true);
+  try { await adminBatch((b) => b.set(doc(db, "meta", "control"), { galleryMin: v }, { merge: true })); say("msg", `حد التطابق = ${v}% ✅`); }
+  catch (err) { say("msg", "فشل: " + err.message, true); }
+};
+$("btn-gal-link").onclick = async () => {
+  const u = pageLink("find.html");
+  try { await navigator.clipboard.writeText(u); say("msg", "اتنسخ: " + u); } catch { prompt("انسخ الرابط:", u); }
+};
+
+if (MEDIA) { $("login").querySelector("h1").textContent = "رفع صور الميديا"; $("pw").placeholder = "كلمة سر الميديا"; }
+try { const saved = sessionStorage.getItem(PWKEY); if (saved) login(saved); } catch {}
+</script>
+<script>
+// علامات الاستفهام: بتفتح شرح القسم في بالونة
+(function () {
+  const pop = document.createElement("div"); pop.id = "qpop"; pop.hidden = true; document.body.appendChild(pop);
+  let cur = null;
+  const close = () => { pop.hidden = true; cur = null; };
+  document.addEventListener("click", (e) => {
+    const q = e.target.closest(".q");
+    if (q) {
+      e.preventDefault(); e.stopPropagation();
+      if (cur === q && !pop.hidden) return close();
+      cur = q; pop.textContent = q.dataset.help; pop.hidden = false;
+      const r = q.getBoundingClientRect(), w = pop.offsetWidth;
+      pop.style.top = Math.min(innerHeight - pop.offsetHeight - 8, r.bottom + 8) + "px";
+      pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + "px";
+    } else if (!e.target.closest("#qpop")) close();
+  }, true);
+  addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+  addEventListener("scroll", close, { passive: true });
+})();
+
+// تبويبات + رسالة عائمة
+(function () {
+  const tabs = [...document.querySelectorAll(".tab")];
+  function openTab(n) {
+    tabs.forEach((t) => t.classList.toggle("on", t.dataset.tab === n));
+    document.querySelectorAll("[data-panel]").forEach((p) => { p.hidden = p.dataset.panel !== n; });
+    try { sessionStorage.setItem("t11tab", n); } catch {}
+    scrollTo(0, 0);
+  }
+  tabs.forEach((t) => t.addEventListener("click", () => openTab(t.dataset.tab)));
+  window.t11OpenTab = openTab;
+  try { const s = sessionStorage.getItem("t11tab"); if (s && tabs.some((t) => t.dataset.tab === s)) openTab(s); } catch {}
+  // منتقي الثيم
+  const sws = [...document.querySelectorAll(".sw")];
+  const markTheme = () => sws.forEach((b) => b.classList.toggle("on", b.dataset.theme === document.documentElement.dataset.theme));
+  sws.forEach((b) => b.addEventListener("click", () => {
+    document.documentElement.dataset.theme = b.dataset.theme;
+    try { localStorage.setItem("t11theme", b.dataset.theme); } catch {}
+    markTheme();
+  }));
+  markTheme();
+  // فاتح / غامق
+  const modeBtn = document.getElementById("mode");
+  const markMode = () => { modeBtn.textContent = document.documentElement.dataset.mode === "dark" ? "☀️" : "🌙"; };
+  modeBtn.addEventListener("click", () => {
+    const m = document.documentElement.dataset.mode === "dark" ? "light" : "dark";
+    document.documentElement.dataset.mode = m;
+    try { localStorage.setItem("t11mode", m); } catch {}
+    markMode();
+  });
+  markMode();
+  const msg = document.getElementById("msg"); let tm;
+  new MutationObserver(() => {
+    if (!msg.textContent) return;
+    msg.classList.add("show"); clearTimeout(tm); tm = setTimeout(() => msg.classList.remove("show"), 5000);
+  }).observe(msg, { childList: true, characterData: true, subtree: true });
+})();
+</script>
+</body>
+</html>
