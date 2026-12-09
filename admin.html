@@ -11,7 +11,7 @@ if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.proto
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" href="favicon.png">
-<title>Together 11 - لوحة التحكم</title>
+<title>لوحة التحكم · Photo Wall</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
   :root { --page:#eceff3; --bg:#eef0f4; --card:#f9fafc; --fg:#1b2230; --muted:#667085; --line:#dde1e8; --on-accent:#fff;
@@ -314,7 +314,7 @@ if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.proto
   <div class="head"><div class="head-in">
     <div class="brand-row">
       <img class="logo" src="logo.png" alt="IT Team">
-      <h1>Together 11</h1>
+      <h1>Photo Wall</h1>
       <span class="sp"></span>
       <button id="mode" class="modebtn" aria-label="فاتح / غامق" title="فاتح / غامق"></button>
       <button id="who" class="chip" title="غيّر اسمك" style="cursor:pointer"></button>
@@ -453,7 +453,7 @@ if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.proto
       <div class="scr-grid">
 
         <div class="scr-col">
-          <div class="card">
+          <div class="card" style="display:none">   <!-- فتح/قفل صفحات تطبيق الدليل: مش جزء من الموقع ده -->
             <div class="scr-h"><h3>📱 صفحات التطبيق</h3><span class="scr-tag">فتح / قفل</span></div>
             <div class="hint">المقفول بيظهر للجمهور «قريبًا».</div>
             <div class="sw-grid">
@@ -462,7 +462,7 @@ if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.proto
               <label class="switch"><input type="checkbox" id="app-shiar"><span>🎵 الشعار<small>كامل مرة واحدة</small></span></label>
               <label class="switch"><input type="checkbox" id="app-mat"><span>🔔 مواد المحطات<small>QR + رنّة الساعة</small></span></label>
             </div>
-            <label class="switch sw-auto"><input type="checkbox" id="app-auto"><span>⏰ فتح الكل تلقائيًا يوم Together<small>الشعار ٢٧ نوفمبر ٨ الصبح · صوّر نفسك السبت ٢٨ ٨ الصبح · المواد بعد يوم ٢٨ · دوّر على صورك مبتتفتحش تلقائي (افتحها بنفسك بعد رفع الصور). شيل العلامة لو عايز تفتح بنفسك بس.</small></span></label>
+            <label class="switch sw-auto"><input type="checkbox" id="app-auto"><span>⏰ فتح الكل تلقائيًا يوم الإيفنت<small>بيفتح الصفحات في مواعيدها لوحده.</small></span></label>
           </div>
 
           <div class="card">
@@ -849,7 +849,7 @@ function say(id, text, bad) { const e = $(id); e.textContent = text; e.style.col
 // اسم الأدمن (بالأمانة): بيتسجل مع كل عملية
 const MEDIA = false;   // رابط فريق الميديا: رفع المعرض بس
 const PWKEY = MEDIA ? "t11mpw" : "t11pw";
-if (MEDIA) { document.documentElement.classList.add("media"); document.title = "Together 11 · رفع صور الميديا"; }
+if (MEDIA) { document.documentElement.classList.add("media"); document.title = "رفع صور الميديا · Photo Wall"; }
 let adminName = "";
 try { adminName = (localStorage.getItem("t11name") || "").trim(); } catch {}
 $("adm-name").value = adminName;
@@ -1009,7 +1009,7 @@ $("app-auto").onchange = async (e) => {
   const on = e.target.checked;
   try {
     await adminBatch((b) => { b.set(doc(db, "meta", "control"), { appAuto: on }, { merge: true }); b.set(doc(db, "meta", "gates"), gatesNow()); });
-    say("msg", on ? "هتتفتح كل الصفحات تلقائيًا يوم Together ✅" : "الفتح التلقائي اتقفل: هتفتحها بنفسك ✅");
+    say("msg", on ? "هتتفتح كل الصفحات تلقائيًا يوم الإيفنت ✅" : "الفتح التلقائي اتقفل: هتفتحها بنفسك ✅");
   } catch (err) { e.target.checked = !on; say("msg", "فشل: " + err.message, true); }
 };
 $("codes-on").onchange = async (e) => {
@@ -1184,7 +1184,7 @@ $("btn-csv").onclick = () => {
   if (!codes.length) return say("codes-msg", "مفيش أكواد.", true);
   const used = usedCodes();
   const csv = "﻿code,link,status,type\n" + codes.map((c) => `${c},${codeLink(c)},${used.has(c) ? "used" : "available"},${vipSet.has(c) ? "vip" : "normal"}`).join("\n");
-  download(new Blob([csv], { type: "text/csv;charset=utf-8" }), "together11-codes.csv");
+  download(new Blob([csv], { type: "text/csv;charset=utf-8" }), "photowall-codes.csv");
 };
 $("btn-copy").onclick = async () => {
   if (!codes.length) return say("codes-msg", "مفيش أكواد.", true);
@@ -1333,7 +1333,7 @@ async function exportPhotos(list, label, presetId = "exp-preset") {
       g.drawImage(im, x, y, w, w);
     });
     const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
-    download(blob, `together11-${label}-${preset}.png`);
+    download(blob, `photowall-${label}-${preset}.png`);
     say("msg", `اتصدّرت (${W}×${H}) ✅`);
   } catch (e) { say("msg", "فشل التصدير: " + e.message, true); }
 }
@@ -1388,7 +1388,7 @@ $("btn-md").onclick = async () => {
       if (logo) { const lw = 420, lh = lw * logo.naturalHeight / logo.naturalWidth; g.drawImage(logo, (MD_W - lw) / 2, MD_H / 2 - lh / 2 - 70, lw, lh); }
       if (title) mdText(g, title, MD_W / 2, MD_H / 2 + 130, 58, "#fff", 900);
       g.shadowColor = "transparent"; g.shadowBlur = 0;
-      await add(cv, "together11-00-cover.jpg");
+      await add(cv, "photowall-00-cover.jpg");
     }
     for (let i = 0; i < slides; i++) {   // البوستات: header (لوجو + عنوان) / شبكة مربعة / footer (رقم البوست)
       const cv = document.createElement("canvas"); cv.width = MD_W; cv.height = MD_H; const g = cv.getContext("2d");
@@ -1397,7 +1397,7 @@ $("btn-md").onclick = async () => {
       if (logo) { const lh = 92, lw = lh * logo.naturalWidth / logo.naturalHeight; g.drawImage(logo, MD_W - 40 - lw, (HEAD - lh) / 2, lw, lh); }
       if (title) { g.font = `900 46px ${MD_FONT}`; g.fillStyle = "#fff"; g.textAlign = "left"; g.textBaseline = "middle"; g.direction = "rtl"; g.fillText(title, 44, HEAD / 2); }
       mdText(g, `${mdNum(i + 1)} / ${mdNum(slides)}`, MD_W / 2, MD_H - FOOT / 2, 40, "#c9f08a", 800);
-      await add(cv, `together11-${String(i + 1).padStart(2, "0")}.jpg`);
+      await add(cv, `photowall-${String(i + 1).padStart(2, "0")}.jpg`);
       say("msg", `بعمل البوستات... ${i + 1}/${slides}`);
     }
     say("msg", `اتعمل ${mdBlobs.length} بوست من ${ok.length} صورة ✅` + (ok.length < list.length ? ` (${list.length - ok.length} صورة ما اتقريتش)` : ""));
@@ -2350,11 +2350,11 @@ async function smartEncode(bmp, file, wm, maxKB, faces) {
   return { url: r.url, how: `ضغط ذكي · ${c.width}px · جودة ${r.q.toFixed(2)} · أقصى ضغط`, w: c.width, h: c.height };
 }
 
-// ---------- ختم لوجو Together 11 على صور المعرض (بيتحط تلقائي في ركن الصورة) ----------
+// ---------- ختم اللوجو على صور المعرض (بيتحط تلقائي في ركن الصورة) ----------
 try { const v = localStorage.getItem("t11wm"); if (v) $("gal-wm").value = v; } catch {}
 $("gal-wm").onchange = () => { try { localStorage.setItem("t11wm", $("gal-wm").value); } catch {} };
 let wmLogos = null;
-// علامة بنفس شكل صور التنظيم: 4 دواير بيضا فيها لوجوهات (Together · ذوقوا · لجنة جمعة · أسقفية الشباب) متوصلة بشريط أبيض رفيع بيمتد لحافة الصورة
+// علامة بنفس شكل صور التنظيم: 4 دواير بيضا فيها لوجوهات (اللوجو · ذوقوا · لجنة جمعة · أسقفية الشباب) متوصلة بشريط أبيض رفيع بيمتد لحافة الصورة
 async function getWatermark(pos) {
   if (pos === "off") return null;
   if (!wmLogos) wmLogos = await Promise.all(["logo.png", "org-jemtipi.png", "org-lagna.png", "org-youth.png"].map(loadImg));

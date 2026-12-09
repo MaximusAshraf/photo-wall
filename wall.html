@@ -10,13 +10,13 @@ if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.proto
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/png" href="favicon.png">
-<title>Together 11 - Wall</title>
+<title>الشاشة · Photo Wall</title>
 <style>
   :root { --base:600px; --k:1; --bg:#0b0b10; --accent:#80c828; --sw:clamp(84px,7.2vw,160px); --sh:0px; }   /* --sw/--sh: مساحة الشريط الجانبي (لوجوهات التنظيم) */
   * { box-sizing:border-box; margin:0; }
   html,body { height:100%; overflow:hidden; }
   html.nocur, html.nocur * { cursor:none !important; }   /* السهم بيختفي بعد ٥ ثواني من غير حركة */
-  html { background:radial-gradient(120% 80% at 100% 100%, rgba(128,200,40,.28) 0%, rgba(128,200,40,0) 55%), linear-gradient(160deg,#133a74 0%,#1d56a2 55%,#2a68b8 100%) fixed; }   /* ألوان لوجو Together: أزرق وأخضر */
+  html { background:radial-gradient(120% 80% at 100% 100%, rgba(128,200,40,.28) 0%, rgba(128,200,40,0) 55%), linear-gradient(160deg,#133a74 0%,#1d56a2 55%,#2a68b8 100%) fixed; }   /* الألوان: أزرق وأخضر */
   #stage { position:fixed; left:0; top:0; right:var(--sw); bottom:var(--sh); transition:opacity .45s ease; }
   #stage.fade { opacity:0; }
   /* كل مربع حجمه ثابت (BASE) ويتحرك/يتصغر بـ transform فقط (أخف على الجهاز مع عدد كبير) */
@@ -60,7 +60,7 @@ if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&location.proto
     background:rgba(0,0,0,.4); backdrop-filter:blur(4px); place-items:center; font-size:21px; text-decoration:none;
     cursor:pointer; opacity:.75; }
   @media (pointer:coarse) and (max-width:900px) { #cam { display:grid; } }
-  /* ---- الشريط الجانبي: لوجوهات صغيرة متناسقة (Together + جهات التنظيم) ---- */
+  /* ---- الشريط الجانبي: لوجوهات صغيرة متناسقة (اللوجو + جهات التنظيم) ---- */
   #side { position:fixed; z-index:8; top:0; right:0; bottom:var(--sh); width:var(--sw); padding:2.4vh .5vw; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:2.2vh;   /* فوق على الجنب */
     background:none; }
   #side .sd-brand { width:100%; }
